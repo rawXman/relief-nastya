@@ -242,12 +242,12 @@ lowHighFly:{n:'Сведение в кроссовере снизу вверх',t
 incFly:{n:'Разводка гантелей на наклонной 30°',tip:'Опускай гантели в стороны до хорошего растяжения груди, но без боли в плече. Наверху не стукай гантели друг о друга.',q:'разводка гантелей на наклонной скамье техника'},
 pecLow:{n:'Бабочка с низким сиденьем',tip:'Опусти сиденье, чтобы руки шли немного снизу вверх: так больше работает верх груди.',q:'бабочка тренажер верх груди низкое сиденье'},
 incNeutral:{n:'Жим гантелей 30° нейтральным хватом',tip:'Ладони смотрят друг на друга, локти ближе к корпусу. Хороший вариант, если обычный жим беспокоит плечи.',q:'жим гантелей нейтральным хватом на наклонной'},
-latDb:{n:'Махи гантелями в стороны стоя',tip:'Корпус чуть вперёд. Поднимай локтем, а не кистью, до уровня плеч. Без раскачки: лучше легче, но чисто.',q:'махи гантелями в стороны техника средняя дельта'},
-latCable:{n:'Махи в кроссовере одной рукой',tip:'Трос идёт снизу из-за корпуса. Нагрузка есть даже внизу, поэтому работает лучше гантелей. Поднимай до плеча, опускай 2–3 секунды.',q:'махи в кроссовере одной рукой средняя дельта'},
+latDb:{n:'Махи гантелями в стороны стоя',tip:'Шея расслаблена, плечи опущены от ушей. Если напрягается шея, вес легче. Корпус чуть вперёд. Поднимай локтем, а не кистью, до уровня плеч. Без раскачки: лучше легче, но чисто.',q:'махи гантелями в стороны техника средняя дельта'},
+latCable:{n:'Махи в кроссовере одной рукой',tip:'Шея расслаблена, плечи опущены от ушей. Если напрягается шея, вес легче. Трос идёт снизу из-за корпуса. Нагрузка есть даже внизу, поэтому работает лучше гантелей. Поднимай до плеча, опускай 2–3 секунды.',q:'махи в кроссовере одной рукой средняя дельта'},
 latMach:{n:'Махи в тренажёре на дельты',tip:'Локти упираются в валики, поднимай до уровня плеч. Внизу не бросай вес.',q:'махи в тренажере на среднюю дельту'},
-latSeated:{n:'Махи гантелями сидя',tip:'Сидя труднее читерить корпусом. Поднимай до плеч, опускай медленно, 2–3 секунды.',q:'махи гантелями сидя средняя дельта техника'},
-latLean:{n:'Махи с наклоном, держась за стойку',tip:'Держишься рукой за стойку и отклоняешься в сторону. Так нагрузка сильнее в нижней части движения.',q:'махи в наклоне держась за стойку средняя дельта'},
-yRaise:{n:'Y-подъёмы лёжа на наклонной',tip:'Ложишься грудью на скамью 30–45°, поднимаешь лёгкие гантели по линии буквы Y. Работают средняя дельта и низ трапеций.',q:'y raise на наклонной скамье дельты'},
+latSeated:{n:'Махи гантелями сидя',tip:'Шея расслаблена, плечи опущены от ушей. Если напрягается шея, вес легче. Сидя труднее читерить корпусом. Поднимай до плеч, опускай медленно, 2–3 секунды.',q:'махи гантелями сидя средняя дельта техника'},
+latLean:{n:'Махи с наклоном, держась за стойку',tip:'Шея расслаблена, плечи опущены от ушей. Если напрягается шея, вес легче. Держишься рукой за стойку и отклоняешься в сторону. Так нагрузка сильнее в нижней части движения.',q:'махи в наклоне держась за стойку средняя дельта'},
+yRaise:{n:'Y-подъёмы лёжа на наклонной',tip:'Шея расслаблена, плечи опущены от ушей. Если напрягается шея, вес легче. Ложишься грудью на скамью 30–45°, поднимаешь лёгкие гантели по линии буквы Y. Работают средняя дельта и низ трапеций.',q:'y raise на наклонной скамье дельты'},
 revPec:{n:'Обратная бабочка',tip:'Ручки на уровне плеч, разводи руки назад широкой дугой. Тяни руками, а не сводя лопатки.',q:'обратная бабочка задняя дельта техника'},
 revDb:{n:'Разводка гантелей в наклоне',tip:'Наклон корпуса почти параллельно полу, руки в стороны, мизинцы чуть выше больших пальцев.',q:'разводка гантелей в наклоне задняя дельта'},
 revCable:{n:'Обратная разводка в кроссовере',tip:'Тросы крест-накрест, руки разводишь назад на уровне плеч.',q:'обратная разводка в кроссовере задняя дельта'},
@@ -347,7 +347,7 @@ const DAYS=[
 {id:'A',name:'Верх груди, плечи, ягодицы',note:'Жим на 30°, махи, тяги, ягодичный мост, пресс.',slots:[
 {id:'a0',g:'cardio',k:'c',ex:'bike',alts:without(CARDIO,'bike'),sets:1,lo:5,hi:8,rest:0,z:WARM},
 {id:'a1',g:'chest',ex:'incDb',alts:['incSmith','incMach','incBb','pushDecl'],sets:3,lo:8,hi:12,rest:120},
-{id:'a2',g:'delt',rot:['latDb','latCable','latLean'],ex:'latDb',alts:without(LAT,'latDb'),sets:4,lo:12,hi:20,rest:60},
+{id:'a2',g:'delt',rot:['latCable','yRaise','latSeated'],ex:'latCable',alts:without(LAT,'latCable'),sets:4,lo:12,hi:20,rest:60},
 {id:'a3',g:'glute',ex:'hipThrust',alts:['gluteBridgeM','gluteBridge1'],sets:3,lo:8,hi:12,rest:120},
 {id:'a4',g:'back',ex:'pdWide',alts:['pdNeutral','pullup','pdLever'],sets:3,lo:10,hi:12,rest:90},
 {id:'a5',g:'back',rot:['cableRow','dbRow'],ex:'cableRow',alts:['dbRow','chestRow','tbarRow'],sets:3,lo:10,hi:12,rest:90},
@@ -356,11 +356,11 @@ const DAYS=[
 {id:'a9',g:'cardio',k:'c',ex:'walkIncline',alts:without(CARDIO,'walkIncline'),sets:1,lo:30,hi:40,rest:0,z:FIN}]},
 {id:'B',name:'Ягодицы, спина, плечи',note:'Главный день для ягодиц: выпады, румынская тяга, разведения.',slots:[
 {id:'b0',g:'cardio',k:'c',ex:'bike',alts:without(CARDIO,'bike'),sets:1,lo:5,hi:8,rest:0,z:WARM},
-{id:'b1',g:'glute',ex:'bulgarian',alts:['stepUp','lunge','smithSquat'],sets:3,lo:8,hi:12,rest:90},
+{id:'b1',g:'glute',ex:'legPress',alts:['stepUp','bulgarian','lunge','smithSquat'],sets:3,lo:10,hi:15,rest:120},
 {id:'b2',g:'glute',ex:'rdlDb',alts:['rdlBb','hyper','legCurl'],sets:3,lo:10,hi:12,rest:120},
 {id:'b3',g:'delt',rot:['latCable','latSeated','yRaise'],ex:'latCable',alts:without(LAT,'latCable'),sets:4,lo:12,hi:20,rest:60},
 {id:'b4',g:'back',ex:'pdNeutral',alts:['pullup','pdWide','pdLever'],sets:3,lo:8,hi:12,rest:90},
-{id:'b5',g:'glute',rot:['abduction','bandWalk'],ex:'abduction',alts:['bandWalk'],sets:3,lo:15,hi:20,rest:60},
+{id:'b5',g:'glute',ex:'kickback',alts:['abduction','bandWalk','gluteBridge1'],sets:3,lo:15,hi:20,rest:60},
 {id:'b6',g:'rear',rot:['facePull','revDb'],ex:'facePull',alts:['revPec','revDb','revCable'],sets:3,lo:12,hi:20,rest:60},
 {id:'b7',g:'abs',rot:['hangKnee','legRaise'],ex:'legRaise',alts:['hangKnee','captain','cableCrunch'],sets:3,lo:10,hi:15,rest:60},
 {id:'b9',g:'cardio',k:'c',ex:'walkIncline',alts:without(CARDIO,'walkIncline'),sets:1,lo:30,hi:40,rest:0,z:FIN}]},
@@ -528,7 +528,7 @@ function startDay(id){const d=dayById(id);
  S.cur={id:'w-'+Date.now(),day:d.id,start:Date.now(),note:'',items:d.slots.map(sl=>mkItem(sl,slotEx(sl)))};
  persist();ensureAudio();wake();location.hash='train';render();window.scrollTo(0,0)}
 function toggleSet(i,j){const it=S.cur.items[i],s=it.sets[j],sl=findSlot(it.slot),c=sl.k==='c';
- if(s.d){s.d=false;persist();updItem(i);return}
+ if(s.d){ask('Снять отметку с этого подхода? Он не попадёт в историю.','Снять',()=>{closeM();s.d=false;persist();updItem(i)});return}
  if(num(s.r)===null)s.r=s.ph||String(c?sl.hi:sl.lo);
  s.d=true;persist();updItem(i);ensureAudio();
  const lastOfAll=S.cur.items.every(x=>x.sets.every(z=>z.d));
