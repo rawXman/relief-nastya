@@ -618,7 +618,7 @@ function renderHistory(){
  <select id="pex" aria-label="Упражнение">${exs.map(x=>`<option value="${esc(x)}"${x===PX?' selected':''}>${esc(exInfo(x).n)}</option>`).join('')}</select>
  <div class="fig"><svg id="psvg"></svg></div><p id="pcap" class="small mute" style="margin:6px 0 0"></p></section>
  <h2 style="margin:22px 0 4px">Тренировки</h2>
- ${S.log.slice().reverse().map(w=>{let n=0;w.items.forEach(it=>n+=it.sets.length);return`<details class="hw"><summary><span>${dfmt(w.start)} · <b>${esc(w.day)}</b></span><span class="mute small">${Math.round((w.end-w.start)/60000)} мин · ${n} подх.</span></summary>
+ ${S.log.slice().reverse().map(w=>{let n=0;w.items.forEach(it=>n+=it.sets.length);return`<details class="hw"><summary><span>${dfmt(w.start)} · <b>${esc(w.day)}</b></span><span class="mute small">${(m=>m>240?"":m+" мин · ")(Math.round((w.end-w.start)/60000))}${n} подх.</span></summary>
  <ul>${w.items.map(it=>`<li><b>${esc(it.name||exInfo(it.ex).n)}</b>: ${isC(it.ex)?esc(it.sets[0].r+' мин'+(it.sets[0].inc!=null?', '+fmt(it.sets[0].inc)+'%':'')+(it.sets[0].spd!=null?', '+fmt(it.sets[0].spd)+' км/ч':'')+(it.sets[0].lvl!=null?', ур. '+fmt(it.sets[0].lvl):'')+(it.sets[0].hr?', пульс '+it.sets[0].hr:'')):it.sets.map(s=>esc((s.w?fmt(s.w)+'×':'')+s.r)).join(', ')}</li>`).join('')}</ul>
  ${w.note?`<p class="small">${esc(w.note)}</p>`:''}<button class="ghost" style="margin-bottom:12px" data-act="delw" data-id="${esc(w.id)}">Удалить запись</button></details>`}).join('')}`;
  pro.disconnect();pro.observe($('#psvg'));drawP();
