@@ -87,7 +87,8 @@ button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer}
 .tag{margin:0 0 3px;font-size:13px;font-weight:600;color:var(--acc)}
 .ehead{display:flex;gap:12px;align-items:center}
 .clip{flex:none;width:72px;height:96px;padding:0;border:2px solid var(--ink);border-radius:4px;overflow:hidden;background:#000;transform:rotate(-2deg);box-shadow:3px 3px 0 var(--acc)}
-.clip video{width:100%;height:100%;object-fit:cover;display:block}
+.clip video,.clip img{width:100%;height:100%;object-fit:cover;display:block}
+.clip.sm{width:44px;height:58px;transform:none;box-shadow:2px 2px 0 var(--acc)}
 .bigclip{width:100%;max-height:60vh;border-radius:8px;background:#000;margin:10px 0;display:block}
 .how{margin:4px 0 10px;font-size:15px}.how dt{font-weight:600;margin-top:8px}.how dd{margin:2px 0 0}
 .cf{display:grid;grid-template-columns:repeat(auto-fit,minmax(70px,1fr));gap:8px;margin:8px 0}
@@ -334,7 +335,7 @@ ohTri:[['Установка','Спиной к блоку, канат за гол
 incCurl:[['Установка','Скамья 45–60°, руки висят за корпусом.'],['Движение','Сгибай без раскачки, вниз до прямых рук.'],['Ошибки','Локти уходят вперёд.']],
 plank:[['Установка','Упор на предплечья, локти под плечами.'],['Движение','Тело в одну линию, пресс и ягодицы напряжены, дыши ровно.'],['Ошибки','Таз проваливается или задран вверх.']]
 };
-const CLIPS={incDb:'clips/incDb.mp4',latDb:'clips/latDb.mp4',pdWide:'clips/pdWide.mp4',cableRow:'clips/cableRow.mp4',revPec:'clips/revPec.mp4'};
+const CLIPS={gravitron:'clips/gravitron.webp',latCable:'clips/latCable.webp',legPress:'clips/legPress.webp',dbRow:'clips/dbRow.webp',facePull:'clips/facePull.webp',incDb:'clips/incDb.webp',latDb:'clips/latDb.webp',pdWide:'clips/pdWide.webp',cableRow:'clips/cableRow.webp',revPec:'clips/revPec.webp',dbPress:'clips/dbPress.webp',straightArm:'clips/straightArm.webp',frenchDb:'clips/frenchDb.webp',incFly:'clips/incFly.webp',latSeated:'clips/latSeated.webp',revCable:'clips/revCable.webp',revWristCurl:'clips/revWristCurl.webp',wCrunch:'clips/wCrunch.webp'};
 Object.keys(CLIPS).forEach(k=>{if(EX[k])EX[k].v=CLIPS[k]});
 const CF={inc:['Наклон','%'],spd:['Скорость','км/ч'],lvl:['Уровень',''],hr:['Пульс','уд/мин']};
 const CARDIO=['walkIncline','bike','elliptical','stair','rower'];
@@ -477,6 +478,11 @@ function mkItem(sl,exId){const last=lastFor(exId),sets=[];
 
 /* ---------- экран тренировки ---------- */
 function plate(id,sm){return`<div class="plate ${id}${sm?' sm':''}" aria-hidden="true"><b>${id}</b></div>`}
+function peek(id){const d=dayById(id);
+ modal(`<div class="dhead">${plate(d.id,1)}<div><h2 style="font-size:24px">Тренировка ${d.id}</h2><span class="small mute">${esc(d.name)}</span></div></div>
+ <ul class="slist">${d.slots.map(sl=>{const ex=slotEx(sl),x=exInfo(ex),l=lastFor(ex);const last=l?(sl.k==='c'?`прошлый раз ${l.sets[0].r} мин`:'прошлый раз '+l.sets.map(z=>(z.w?fmt(z.w)+'×':'')+z.r).join(' · ')):'ещё не делала';
+  return`<li><div><b>${sl.k==='c'?(sl.lo<15?'Разминка: ':'Кардио: '):''}${esc(x.n)}</b><span class="small mute">${rng(sl,x)} · ${esc(last)}</span></div>${x.v?`<button class="clip sm" data-act="clip" data-ex="${esc(ex)}" aria-label="Демо"><img src="${x.v}" alt="" decoding="async"></button>`:''}</li>`}).join('')}</ul>
+ <div class="endrow"><button class="btn" data-act="start" data-d="${d.id}">Начать</button><button class="ghost" data-act="close">Закрыть</button></div>`)}
 function renderTrain(){
  const el=$('#train');
  if(S.cur){renderWorkout();return}
@@ -485,7 +491,7 @@ function renderTrain(){
  <ul class="elist">${d.slots.map(sl=>`<li><span>${sl.k==='c'?(sl.lo<15?'Разминка: ':'Кардио: '):''}${esc(exInfo(slotEx(sl)).n)}</span><span class="r">${rng(sl,exInfo(slotEx(sl)))}</span></li>`).join('')}</ul>
  <button class="btn big" data-act="start" data-d="${d.id}">Начать тренировку ${d.id}</button>
  <p class="small mute" style="margin:18px 0 0">Или другую:</p>
- <div class="others">${DAYS.filter(x=>x.id!==d.id).map(x=>`<button class="oday" data-act="start" data-d="${x.id}">${plate(x.id,1)}<span>${esc(x.name)}</span></button>`).join('')}</div>
+ <div class="others">${DAYS.filter(x=>x.id!==d.id).map(x=>`<button class="oday" data-act="peek" data-d="${x.id}">${plate(x.id,1)}<span>${esc(x.name)}</span></button>`).join('')}</div>
  ${last?`<p class="small mute">Прошлая: ${dfmt(last.start)}, тренировка ${esc(last.day)}, ${Math.round((last.end-last.start)/60000)} мин.</p>`:'<p class="small mute">Первая тренировка в приложении. Веса подставятся сами со второго раза.</p>'}`;
 }
 function itemHTML(it,i,d){
@@ -499,12 +505,12 @@ function itemHTML(it,i,d){
   <div class="cf">${['r',...(info.cf||[]),'hr'].map(k=>`<label><span class="small mute">${k==='r'?'Минуты':CF[k][0]}${k!=='r'&&CF[k][1]?', '+CF[k][1]:''}</span><input inputmode="decimal" autocomplete="off" data-i="${i}" data-j="0" data-f="${k}" value="${esc(s[k]??'')}" placeholder="${k==='r'?esc(s.ph||sl.hi):''}"></label>`).join('')}</div>
   <div class="crow${s.d?' ok':''}"><button class="ghost" data-act="ctimer" data-i="${i}">Таймер ${esc(s.r||s.ph||sl.hi)} мин</button><button class="chk" data-act="done" data-i="${i}" data-j="0" aria-label="Кардио выполнено" aria-pressed="${!!s.d}">✓</button></div></article>`}
  return`<article class="ex${done?' done':''}" id="ex-${i}">
- <div class="ehead">${info.v?`<button class="clip" data-act="clip" data-ex="${esc(it.ex)}" aria-label="Демо крупно"><video src="${info.v}" muted loop playsinline autoplay preload="metadata"></video></button>`:''}<div><h3>${esc(info.n)}</h3><p class="meta">${sl.sets} × ${sl.lo}–${sl.hi}${sec?' с':''} · отдых ${mmss(sl.rest)} · ${GROUPS[sl.g]}${sl.rot&&S.vary&&!S.swaps[sl.id]?' · смена недели':''}</p></div></div>
+ <div class="ehead">${info.v?`<button class="clip" data-act="clip" data-ex="${esc(it.ex)}" aria-label="Демо крупно"><img src="${info.v}" alt="" decoding="async"></button>`:''}<div><h3>${esc(info.n)}</h3><p class="meta">${sl.sets} × ${sl.lo}–${sl.hi}${sec?' с':''} · отдых ${mmss(sl.rest)} · ${GROUPS[sl.g]}${sl.rot&&S.vary&&!S.swaps[sl.id]?' · смена недели':''}</p></div></div>
  <div class="tools">${vbtn(it.ex)}<a class="ghost lk" href="${esc(iurl(it.ex))}" target="_blank" rel="noopener">Картинки</a><button class="ghost" data-act="swap" data-slot="${sl.id}" data-i="${i}">⇄ Замена</button></div>
  <p class="adv${adv.up?' up':''}">${esc(adv.t)}${adv.tip?`<br><b>${esc(adv.tip)}</b>`:''}</p>
  <div class="sh small mute"><span></span><span>${info.bw?'доп. кг':'кг'}</span><span>${sec?'секунды':'повторы'}</span><span></span></div>
  ${it.sets.map((s,j)=>`<div class="set${s.d?' ok':''}"><span class="num">${j+1}</span>
-  <input inputmode="decimal" autocomplete="off" data-i="${i}" data-j="${j}" data-f="w" value="${esc(s.w)}" placeholder="0" aria-label="Вес, подход ${j+1}">
+  <input inputmode="decimal" autocomplete="off" data-i="${i}" data-j="${j}" data-f="w" value="${esc(s.w)}" placeholder="" aria-label="Вес, подход ${j+1}">
   <input inputmode="numeric" autocomplete="off" data-i="${i}" data-j="${j}" data-f="r" value="${esc(s.r)}" placeholder="${esc(s.ph||sl.lo)}" aria-label="${sec?'Секунды':'Повторы'}, подход ${j+1}">
   <button class="chk" data-act="done" data-i="${i}" data-j="${j}" aria-label="Подход ${j+1} выполнен" aria-pressed="${s.d}">✓</button></div>`).join('')}
  <div class="exf"><button class="ghost" data-act="addset" data-i="${i}">+ подход</button><button class="ghost" data-act="delset" data-i="${i}">− подход</button>
@@ -530,7 +536,7 @@ function startDay(id){const d=dayById(id);
 function toggleSet(i,j){const it=S.cur.items[i],s=it.sets[j],sl=findSlot(it.slot),c=sl.k==='c';
  if(s.d){ask('Снять отметку с этого подхода? Он не попадёт в историю.','Снять',()=>{closeM();s.d=false;persist();updItem(i)});return}
  if(num(s.r)===null)s.r=s.ph||String(c?sl.hi:sl.lo);
- s.d=true;persist();updItem(i);ensureAudio();
+ s.d=true;s.t=Date.now();persist();updItem(i);
  const lastOfAll=S.cur.items.every(x=>x.sets.every(z=>z.d));
  if(c){if(T.c)stopRest()}else if(!lastOfAll)startRest(sl.rest);
  if(it.sets.every(z=>z.d)&&S.cur.items[i+1]){setTimeout(()=>$('#ex-'+(i+1))?.scrollIntoView({behavior:'smooth',block:'start'}),250)}
@@ -564,7 +570,7 @@ function summary(w){
 const T={end:0,total:1,iv:0,h:0,osc:[]};let AC=null,WL=null;
 /* iOS глушит AudioContext после блокировки экрана или когда играет музыка в другом приложении:
    на каждом нажатии проверяем его и, если он не «running», пересоздаём */
-function ensureAudio(){if(!S.sound)return;
+function ensureAudio(){return;
  try{if(navigator.audioSession)navigator.audioSession.type='transient'}catch(e){}
  try{if(AC&&AC.state!=='running'){if(AC.state==='suspended'){AC.resume().catch(()=>{})}else{try{AC.close()}catch(e){}AC=null}}
   if(!AC)AC=new(window.AudioContext||window.webkitAudioContext)();
@@ -679,14 +685,15 @@ function render(){$('#n-train').classList.toggle('live',!!S.cur);
 document.addEventListener('click',e=>{
  if(e.target.id==='modal'){closeM();return}
  const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act,i=b.dataset.i;
- if(a==='start'){if(S.cur){ask('Уже идёт тренировка '+S.cur.day+'. Сбросить её и начать новую?','Начать новую',()=>{S.cur=null;closeM();startDay(b.dataset.d)});return}startDay(b.dataset.d)}
+ if(a==='start'){closeM();if(S.cur){ask('Уже идёт тренировка '+S.cur.day+'. Сбросить её и начать новую?','Начать новую',()=>{S.cur=null;closeM();startDay(b.dataset.d)});return}startDay(b.dataset.d)}
+ else if(a==='peek')peek(b.dataset.d);
  else if(a==='done')toggleSet(+i,+b.dataset.j);
  else if(a==='addset'){const it=S.cur.items[+i],p=it.sets[it.sets.length-1];it.sets.push({w:p?p.w:'',r:'',ph:p?(p.r||p.ph):'',d:false});persist();updItem(+i)}
  else if(a==='delset'){const it=S.cur.items[+i];if(it.sets.length>1){it.sets.pop();persist();updItem(+i)}}
  else if(a==='swap')openSwap(b.dataset.slot,i);
  else if(a==='pick')pick(b.dataset.slot,b.dataset.ex,i);
  else if(a==='finish')askFinish();
- else if(a==='clip'){const x=exInfo(b.dataset.ex);modal(`<h3>${esc(x.n)}</h3><video class="bigclip" src="${x.v}" muted loop playsinline autoplay></video>${howHTML(b.dataset.ex)}`)}
+ else if(a==='clip'){const x=exInfo(b.dataset.ex);modal(`<h3>${esc(x.n)}</h3><img class="bigclip" src="${x.v}" alt="">${howHTML(b.dataset.ex)}`)}
  else if(a==='testsnd')testBeep();
  else if(a==='vary'){S.vary=!S.vary;putState();render()}
  else if(a==='cancel')ask('Сбросить тренировку без сохранения?','Сбросить',dropCur);
