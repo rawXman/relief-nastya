@@ -441,7 +441,7 @@ async function init(){
  S.log=S.log.filter(w=>!S.del.includes(w.id));sortLog();
  if(rc){if(ids.has(rc.id))put('current','__del');else if(!S.cur){const c=Object.assign({},rc);delete c.kind;delete c.saved;S.cur=c}}
  S.log.forEach(w=>{if(!remoteW.has(w.id))put(w.id,w)});
- dropStale();
+ dropStale();setTimeout(askStale,900);
  S.del.forEach(id=>{if(remoteW.has(id))put(id,'__del')});
  if(!rs||(S.updated||0)>(rs.updated||0))put('state',stateDoc());
  saveLocal();setSync('ok');render();
@@ -497,13 +497,14 @@ function itemHTML(it,i,d){
  <p class="adv${adv.up?' up':''}">${esc(adv.t)}${adv.tip?`<br><b>${esc(adv.tip)}</b>`:''}</p>
  <div class="sh small mute"><span></span><span>${info.bw?'доп. кг':'кг'}</span><span>${sec?'секунды':'повторы'}</span><span></span></div>
  ${it.sets.map((s,j)=>`<div class="set${s.d?' ok':''}"><span class="num">${j+1}</span>
-  <input inputmode="decimal" autocomplete="off" data-i="${i}" data-j="${j}" data-f="w" value="${esc(s.w)}" placeholder="0" aria-label="Вес, подход ${j+1}">
+  <input inputmode="decimal" autocomplete="off" data-i="${i}" data-j="${j}" data-f="w" value="${esc(s.w)}" placeholder="" aria-label="Вес, подход ${j+1}">
   <input inputmode="numeric" autocomplete="off" data-i="${i}" data-j="${j}" data-f="r" value="${esc(s.r)}" placeholder="${esc(s.ph||sl.lo)}" aria-label="${sec?'Секунды':'Повторы'}, подход ${j+1}">
-  <button class="chk" data-act="done" data-i="${i}" data-j="${j}" aria-label="Подход ${j+1} выполнен" aria-pressed="${s.d}">✓</button></div>`).join('')}
+  <button class="chk" data-act="done" data-i="${i}" data-j="${j}" aria-label="Подход ${j+1} выполнен" aria-pressed="${s.d}">✓</button></div>${sec&&!s.d?`<button class="ghost" data-act="hold" data-i="${i}" data-j="${j}" style="margin:2px 0 8px 38px">⏱ Старт ${esc(s.r||s.ph||sl.lo)} с</button>`:''}`).join('')}
  <div class="exf"><button class="ghost" data-act="addset" data-i="${i}">+ подход</button><button class="ghost" data-act="delset" data-i="${i}">− подход</button>
  <details><summary>Как делать</summary>${howHTML(it.ex)}${vidForm(it.ex)}</details></div></article>`;
 }
-function howHTML(id){const h=HOW[id];if(!h)return`<p>${esc(exInfo(id).tip)}</p>`;return`<dl class="how">${h.map(([a,b])=>`<dt>${esc(a)}</dt><dd>${esc(b)}</dd>`).join('')}</dl>`}
+const UNI2=['latCable','pdSingle','dbRow','latLean','lunge','stepUp','bulgarian','kickback','bottleRow','bottleLat','bottleCurl'];
+function howHTML(id){const h0=HOW[id];const h=h0&&UNI2.includes(id)?[['Сторона','Начинай со слабой стороны, сильной делай столько же повторов, не больше.'],...h0]:h0;if(!h)return`<p>${esc(exInfo(id).tip)}</p>`;return`<dl class="how">${h.map(([a,b])=>`<dt>${esc(a)}</dt><dd>${esc(b)}</dd>`).join('')}</dl>`}
 function counts(){const c=S.cur;let d=0,t=0;c.items.forEach(it=>it.sets.forEach(s=>{t++;if(s.d)d++}));return{d,t}}
 function renderWorkout(){
  const c=S.cur,d=dayById(c.day),k=counts();
@@ -521,9 +522,9 @@ function startDay(id){const d=dayById(id);
  S.cur={id:'w-'+Date.now(),day:d.id,start:Date.now(),note:'',items:d.slots.map(sl=>mkItem(sl,slotEx(sl)))};
  persist();ensureAudio();wake();location.hash='train';render();window.scrollTo(0,0)}
 function toggleSet(i,j){const it=S.cur.items[i],s=it.sets[j],sl=findSlot(it.slot),c=sl.k==='c';
- if(s.d){s.d=false;persist();updItem(i);return}
+ if(s.d){ask('Снять отметку с этого подхода? Он не попадёт в историю.','Снять',()=>{closeM();s.d=false;persist();updItem(i)});return}
  if(num(s.r)===null)s.r=s.ph||String(c?sl.hi:sl.lo);
- s.d=true;persist();updItem(i);ensureAudio();
+ s.d=true;s.t=Date.now();persist();updItem(i);ensureAudio();
  const lastOfAll=S.cur.items.every(x=>x.sets.every(z=>z.d));
  if(c){if(T.c)stopRest()}else if(!lastOfAll)startRest(sl.rest);
  if(it.sets.every(z=>z.d)&&S.cur.items[i+1]){setTimeout(()=>$('#ex-'+(i+1))?.scrollIntoView({behavior:'smooth',block:'start'}),250)}
@@ -533,11 +534,13 @@ function askFinish(){const c=S.cur,miss=[];c.items.forEach((it,i)=>{const sl=fin
  modal(`<h3>Сохранить тренировку?</h3>${miss.map(i=>{const it=c.items[i],s=it.sets[0];return`<p class="small">Не отмечено: <b>${esc(exInfo(it.ex).n)}</b>. Если делал, впиши минуты, и оно сохранится.</p><div class="cin"><input id="fm-${i}" inputmode="numeric" placeholder="минуты" value="${esc(s.r||'')}"><span></span></div>`}).join('')}
  ${open?`<p class="small mute">Неотмеченных подходов: ${open}. Они не сохранятся.</p>`:''}<div class="endrow"><button class="btn" data-act="fin2">Сохранить</button><button class="ghost" data-act="close">Отмена</button></div>`);
  askFn=()=>{miss.forEach(i=>{const v=num($('#fm-'+i)?.value);if(v>0){c.items[i].sets[0].r=String(v);c.items[i].sets[0].d=true}});closeM();finish()}}
-function finish(){
- const c=S.cur;
+function lastTick(c){let t=0;c.items.forEach(it=>it.sets.forEach(s=>{if(s.d&&s.t>t)t=s.t}));return t}
+function askStale(){const c=S.cur;if(!c||Date.now()-c.start<3*3600e3||!lastTick(c))return;const t=new Date(lastTick(c));ask('Тренировка открыта больше 3 часов. Завершить её временем последнего подхода ('+t.toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'})+')?','Завершить',()=>{closeM();finish(true)})}
+function finish(atLast){
+ const c=S.cur;c.items.forEach(it=>{const sl=findSlot(it.slot);if(sl&&sl.k==='c'){const s=it.sets[0];if(!s.d&&num(s.r)>0){s.d=true;s.t=s.t||Date.now()}}});
  const items=c.items.map(it=>({slot:it.slot,ex:it.ex,name:exInfo(it.ex).n,sets:it.sets.filter(s=>s.d).map(s=>{const o={w:num(s.w)||0,r:num(s.r)||0};['inc','spd','lvl','hr'].forEach(k=>{if(num(s[k])!==null)o[k]=num(s[k])});return o})})).filter(it=>it.sets.length);
  if(!items.length){ask('Ни одного подхода не отмечено. Сбросить тренировку?','Сбросить',dropCur);return}
- const w={kind:'w',id:c.id,day:c.day,start:c.start,end:Date.now(),note:c.note||'',items};
+ const w={kind:'w',id:c.id,day:c.day,start:c.start,end:(atLast&&lastTick(c))?Math.max(lastTick(c),c.start+60e3):Date.now(),note:c.note||'',items};
  S.log.push(w);sortLog();S.next=nextOf(c.day);S.cur=null;stopRest();
  saveLocal();put(w.id,w);put('current','__del');putState();relWake();
  summary(w);render();
@@ -554,10 +557,11 @@ function summary(w){
 }
 
 /* ---------- таймер отдыха ---------- */
+let HOLD=null;
 const T={end:0,total:1,iv:0,h:0,osc:[]};let AC=null,WL=null;
 /* iOS глушит AudioContext после блокировки экрана или когда играет музыка в другом приложении:
    на каждом нажатии проверяем его и, если он не «running», пересоздаём */
-function ensureAudio(){if(!S.sound)return;
+function ensureAudio(){return;
  try{if(navigator.audioSession)navigator.audioSession.type='transient'}catch(e){}
  try{if(AC&&AC.state!=='running'){if(AC.state==='suspended'){AC.resume().catch(()=>{})}else{try{AC.close()}catch(e){}AC=null}}
   if(!AC)AC=new(window.AudioContext||window.webkitAudioContext)();
@@ -573,9 +577,9 @@ function beep(){stopBeep();if(!AC||!S.sound||!T.end)return;
 function startRest(sec,kind,label){clearTimeout(T.h);T.c=kind==='c';T.total=sec;T.end=Date.now()+sec*1000;const el=$('#timer');el.hidden=false;el.classList.remove('fin');$('#tlabel').textContent=label||'Отдых';
  $('[data-act=tminus]').textContent=T.c?'−1 мин':'−15';$('[data-act=tplus]').textContent=T.c?'+1 мин':'+15';clearInterval(T.iv);T.iv=setInterval(tick,250);tick();beep()}
 function tick(){if(!T.end)return;const left=Math.max(0,Math.ceil((T.end-Date.now())/1000));$('#tleft').textContent=mmss(left);$('#tfill').style.width=Math.min(100,100-left/T.total*100)+'%';if(left<=0)finRest()}
-function finRest(){clearInterval(T.iv);T.end=0;if(AC&&AC.state==='running'&&!T.osc.length){T.end=Date.now();beep();T.end=0}const el=$('#timer');el.classList.add('fin');$('#tlabel').textContent=T.c?'Время вышло':'Отдых окончен';$('#tleft').textContent=T.c?'Готово':'Подход!';
+function finRest(){if(HOLD){const h=HOLD;HOLD=null;setTimeout(()=>{try{const it=S.cur.items[h.i],st=it.sets[h.j];if(!st.d){st.r=String(h.t);toggleSet(h.i,h.j)}}catch(e){}},1500)}clearInterval(T.iv);T.end=0;if(AC&&AC.state==='running'&&!T.osc.length){T.end=Date.now();beep();T.end=0}const el=$('#timer');el.classList.add('fin');$('#tlabel').textContent=T.c?'Время вышло':'Отдых окончен';$('#tleft').textContent=T.c?'Готово':'Подход!';
  try{navigator.vibrate&&navigator.vibrate([250,120,250])}catch(e){}clearTimeout(T.h);T.h=setTimeout(()=>{el.hidden=true;el.classList.remove('fin')},6000)}
-function stopRest(){clearInterval(T.iv);clearTimeout(T.h);T.end=0;stopBeep();$('#timer').hidden=true}
+function stopRest(){HOLD=null;clearInterval(T.iv);clearTimeout(T.h);T.end=0;stopBeep();$('#timer').hidden=true}
 function addRest(sign){if(!T.end)return;const d=sign*(T.c?60:15);T.end=Math.max(Date.now()+1000,T.end+d*1000);T.total=Math.max(1,T.total+d);ensureAudio();beep();tick()}
 async function wake(){try{if('wakeLock'in navigator&&!WL){WL=await navigator.wakeLock.request('screen');WL.addEventListener('release',()=>{WL=null})}}catch(e){}}
 function relWake(){try{WL&&WL.release()}catch(e){}WL=null}
@@ -669,11 +673,14 @@ function show(){const v=VIEWS.includes(location.hash.slice(1))?location.hash.sli
 function render(){$('#n-train').classList.toggle('live',!!S.cur);
  if(VIEW==='train')renderTrain();else if(VIEW==='program')renderProgram();else if(VIEW==='history')renderHistory();else if(VIEW==='plan')renderData()}
 
+let skipClk=0,lastTog='';document.addEventListener('pointerup',e=>{const b=e.target.closest&&e.target.closest('button[data-act=done]');if(!b||!S.cur)return;const ae=document.activeElement;if(ae&&ae.tagName==='INPUT'){ae.dispatchEvent(new Event('input',{bubbles:true}));ae.blur()}const k=S.cur.id+b.dataset.i+'_'+b.dataset.j;if(Date.now()-skipClk<700&&lastTog===k)return;skipClk=Date.now();lastTog=k;e.preventDefault();toggleSet(+b.dataset.i,+b.dataset.j)},true);
+document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('button[data-act=done]')&&Date.now()-skipClk<1500){e.stopPropagation();e.preventDefault()}},true);
 document.addEventListener('click',e=>{
  if(e.target.id==='modal'){closeM();return}
  const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act,i=b.dataset.i;
  if(a==='start'&&!b.dataset.ok){const bd=b.dataset.d;ask('Как самочувствие? Начинаем, только если нет головокружения, боли в груди и слабости, а давление ниже 160/100.','Всё хорошо, начать',()=>{closeM();const x=document.createElement('button');x.dataset.act='start';x.dataset.d=bd;x.dataset.ok='1';document.body.appendChild(x);x.click();x.remove()});return}
  if(a==='start'){if(S.cur){ask('Уже идёт тренировка '+S.cur.day+'. Сбросить её и начать новую?','Начать новую',()=>{S.cur=null;closeM();startDay(b.dataset.d)});return}startDay(b.dataset.d)}
+ else if(a==='hold'){const it=S.cur.items[+i],st=it.sets[+b.dataset.j],sl=findSlot(it.slot),t=num(st.r)||num(st.ph)||sl.lo;startRest(t,'h','Держи!');HOLD={i:+i,j:+b.dataset.j,t};wake()}
  else if(a==='done')toggleSet(+i,+b.dataset.j);
  else if(a==='addset'){const it=S.cur.items[+i],p=it.sets[it.sets.length-1];it.sets.push({w:p?p.w:'',r:'',ph:p?(p.r||p.ph):'',d:false});persist();updItem(+i)}
  else if(a==='delset'){const it=S.cur.items[+i];if(it.sets.length>1){it.sets.pop();persist();updItem(+i)}}
