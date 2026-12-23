@@ -209,6 +209,10 @@ textarea.io{width:100%;min-height:90px;border:1px solid var(--line);border-radiu
 .opt{display:flex;justify-content:space-between;gap:10px;text-align:left;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:12px;min-height:50px;align-items:center}
 .opt.on{border-color:var(--acc);box-shadow:inset 0 0 0 1px var(--acc)}
 .opt b{font-weight:500}
+.optw{display:flex;gap:8px;align-items:stretch}.optw .opt{flex:1;min-width:0}.optw>.ghost{flex:none;min-width:48px}
+.once{display:flex;gap:10px;align-items:flex-start;margin:0 0 12px;padding:10px 12px;border:1px solid var(--line);border-radius:12px}.once input{width:22px;height:22px;margin:0;flex:none;accent-color:var(--acc)}
+#egroup,#cgroup,#xgroup{display:block;width:100%;margin:4px 0 0}
+.ein{width:100%;min-height:44px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);padding:0 10px;font-size:16px;margin:4px 0 10px}
 .cin{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}
 .cin input{min-height:46px;border:1px solid var(--line);border-radius:10px;background:var(--bg);padding:0 10px;font-size:16px}
 .pr{color:var(--acc);font-weight:600}
@@ -390,7 +394,14 @@ const fmt=n=>String(Math.round(n*100)/100).replace('.',',');
 const num=s=>{const v=parseFloat(String(s??'').replace(',','.'));return isFinite(v)?v:null};
 const exInfo=id=>EX[id]||S.custom[id]||{n:'Упражнение',tip:''};
 const allSlots=()=>DAYS.flatMap(d=>d.slots);
-const findSlot=id=>allSlots().find(s=>s.id===id);
+const findSlot=id=>allSlots().find(s=>s.id===id)||(String(id).startsWith('x-')?xSlot(String(id).slice(2)):undefined);
+/* добавленное на сегодня упражнение: слот вне программы */
+const exGroups=id=>{const g=new Set();allSlots().forEach(s=>{if(s.k!=='c'&&[s.ex,...(s.alts||[]),...(s.rot||[])].includes(id))g.add(s.g)});return[...g]};
+const xSlot=ex=>{const x=exInfo(ex),sec=x.u==='s';return{id:'x-'+ex,g:x.g||exGroups(ex)[0]||(findSlotG(x.slot))||'abs',ex,alts:[],sets:3,lo:sec?30:10,hi:sec?60:15,rest:75,x:1}};
+const findSlotG=id=>{const q=allSlots().find(s=>s.id===id);return q&&q.g};
+const cGroup=id=>S.custom[id].g||findSlotG(S.custom[id].slot)||'abs';
+const customIds=cardio=>Object.keys(S.custom).filter(k=>!S.custom[k].del&&isC(k)===!!cardio);
+const gSel=(id,cur)=>`<select id="${id}" aria-label="Группа мышц">${Object.keys(GROUPS).filter(g=>g!=='cardio').map(g=>`<option value="${g}"${g===cur?' selected':''}>${esc(GROUPS[g])}</option>`).join('')}</select>`;
 const dayCount=id=>S.log.filter(w=>w.day===id).length;
 const rotEx=sl=>(S.vary&&sl.rot)?sl.rot[dayCount(sl.id[0].toUpperCase())%sl.rot.length]:sl.ex;
 const slotEx=sl=>S.swaps[sl.id]||rotEx(sl);
@@ -505,8 +516,8 @@ function itemHTML(it,i,d){
   <div class="cf">${['r',...(info.cf||[]),'hr'].map(k=>`<label><span class="small mute">${k==='r'?'Минуты':CF[k][0]}${k!=='r'&&CF[k][1]?', '+CF[k][1]:''}</span><input inputmode="decimal" autocomplete="off" data-i="${i}" data-j="0" data-f="${k}" value="${esc(s[k]??'')}" placeholder="${k==='r'?esc(s.ph||sl.hi):''}"></label>`).join('')}</div>
   <div class="crow${s.d?' ok':''}"><button class="ghost" data-act="ctimer" data-i="${i}">Таймер ${esc(s.r||s.ph||sl.hi)} мин</button><button class="chk" data-act="done" data-i="${i}" data-j="0" aria-label="Кардио выполнено" aria-pressed="${!!s.d}">✓</button></div></article>`}
  return`<article class="ex${done?' done':''}" id="ex-${i}">
- <div class="ehead">${info.v?`<button class="clip" data-act="clip" data-ex="${esc(it.ex)}" aria-label="Демо крупно"><img src="${info.v}" alt="" decoding="async"></button>`:''}<div><h3>${esc(info.n)}</h3><p class="meta">${sl.sets} × ${sl.lo}–${sl.hi}${sec?' с':''} · отдых ${mmss(sl.rest)} · ${GROUPS[sl.g]}${sl.rot&&S.vary&&!S.swaps[sl.id]?' · смена недели':''}</p></div></div>
- <div class="tools">${vbtn(it.ex)}<a class="ghost lk" href="${esc(iurl(it.ex))}" target="_blank" rel="noopener">Картинки</a><button class="ghost" data-act="swap" data-slot="${sl.id}" data-i="${i}">⇄ Замена</button></div>
+ <div class="ehead">${info.v?`<button class="clip" data-act="clip" data-ex="${esc(it.ex)}" aria-label="Демо крупно"><img src="${info.v}" alt="" decoding="async"></button>`:''}<div><h3>${esc(info.n)}</h3><p class="meta">${sl.sets} × ${sl.lo}–${sl.hi}${sec?' с':''} · отдых ${mmss(sl.rest)} · ${GROUPS[info.g||sl.g]}${sl.rot&&S.vary&&!S.swaps[sl.id]?' · смена недели':''}</p></div></div>
+ <div class="tools">${vbtn(it.ex)}<a class="ghost lk" href="${esc(iurl(it.ex))}" target="_blank" rel="noopener">Картинки</a>${sl.x?`<button class="ghost" data-act="xdel" data-i="${i}">✕ Убрать</button>`:`<button class="ghost" data-act="swap" data-slot="${sl.id}" data-i="${i}">⇄ Замена</button>`}</div>
  <p class="adv${adv.up?' up':''}">${esc(adv.t)}${adv.tip?`<br><b>${esc(adv.tip)}</b>`:''}</p>
  <div class="sh small mute"><span></span><span>${info.bw?'доп. кг':'кг'}</span><span>${sec?'секунды':'повторы'}</span><span></span></div>
  ${it.sets.map((s,j)=>`<div class="set${s.d?' ok':''}"><span class="num">${j+1}</span>
@@ -524,6 +535,7 @@ function renderWorkout(){
  $('#train').innerHTML=`<section class="whead"><div><p class="small mute">Тренировка ${d.id} · начата в ${tfmt(c.start)}</p><h2>${esc(d.name)}</h2></div><div class="prog"><span class="num" id="cnt">${k.d}/${k.t}</span><span class="small mute">подходов</span></div></section>
  <div class="bar"><i id="pbar" style="width:${k.t?k.d/k.t*100:0}%"></i></div>
  <div id="items">${c.items.map((it,i)=>itemHTML(it,i,d)).join('')}</div>
+ <button class="ghost" data-act="xadd" style="width:100%;margin:4px 0 16px">+ Добавить упражнение на сегодня</button>
  <label class="small mute" for="note">Заметка (самочувствие, сон, что заменила)</label>
  <textarea id="note" class="note">${esc(c.note||'')}</textarea>
  <div class="endrow"><button class="btn" data-act="finish">Завершить и сохранить</button><button class="ghost" data-act="cancel">Сбросить</button></div>`;
@@ -598,21 +610,45 @@ async function wake(){try{if('wakeLock'in navigator&&!WL){WL=await navigator.wak
 function relWake(){try{WL&&WL.release()}catch(e){}WL=null}
 
 /* ---------- замена упражнений ---------- */
+const optRow=(id,cur,attrs,sub)=>`<div class="optw"><button class="opt${id===cur?' on':''}" ${attrs} data-ex="${esc(id)}"><b>${esc(exInfo(id).n)}</b><span class="small mute">${sub}</span></button>${S.custom[id]?`<button class="ghost" data-act="cedit" data-ex="${esc(id)}" aria-label="Изменить или удалить своё упражнение">✎</button>`:''}</div>`;
+let SWP=null;
 function openSwap(slotId,i){
- const sl=findSlot(slotId);if(!sl)return;
- const cur=(i!==''&&S.cur&&S.cur.items[i])?S.cur.items[i].ex:slotEx(sl);
- const opts=[sl.ex,...sl.alts,...Object.keys(S.custom).filter(k=>S.custom[k].slot===slotId)];
- modal(`<h3>Замена: ${esc(exInfo(cur).n)}</h3><p class="small mute">Группа: ${GROUPS[sl.g]}. Выбери то, что есть в зале. Замена запомнится, и в следующий раз будет стоять она.</p>
- <div class="opts">${opts.map(id=>`<button class="opt${id===cur?' on':''}" data-act="pick" data-slot="${slotId}" data-ex="${esc(id)}" data-i="${i}"><b>${esc(exInfo(id).n)}</b><span class="small mute">${id===rotEx(sl)?'по программе':id===cur?'сейчас':''}</span></button>`).join('')}</div>
+ const sl=findSlot(slotId);if(!sl)return;SWP={slotId,i};
+ const card=sl.k==='c',cur=(i!==''&&S.cur&&S.cur.items[i])?S.cur.items[i].ex:slotEx(sl);
+ const opts=[sl.ex,...sl.alts,...customIds(card)];
+ modal(`<h3>Замена: ${esc(exInfo(cur).n)}</h3><p class="small mute">По программе здесь: ${GROUPS[sl.g]}. Выбери то, что есть в зале.</p>
+ ${i!==''?`<label class="once"><input type="checkbox" id="once"> <span>Только на сегодня<br><span class="small mute">Без галочки замена останется и на следующие разы</span></span></label>`:'<p class="small mute">Замена запомнится, пока не вернёшь упражнение по программе.</p>'}
+ <div class="opts">${opts.map(id=>optRow(id,cur,`data-act="pick" data-slot="${slotId}" data-i="${i}"`,S.custom[id]?'своё'+(card?'':' · '+GROUPS[cGroup(id)]):id===rotEx(sl)?'по программе':id===cur?'сейчас':'')).join('')}</div>
  <form id="customf" data-slot="${slotId}" data-i="${i}"><label class="small mute" for="cname">Нет ничего подходящего? Впиши своё:</label>
- <div class="cin"><input id="cname" maxlength="60" placeholder="${sl.k==='c'?'Например: велосипед на улице':'Например: махи с резинкой'}"><button class="btn">Добавить</button></div></form>`);
+ <div class="cin"><input id="cname" maxlength="60" placeholder="${card?'Например: велосипед на улице':'Например: махи с резинкой'}"><button class="btn">Добавить</button></div>${card?'':`<label class="small mute" for="cgroup">Группа мышц</label>${gSel('cgroup',sl.g)}`}</form>`);
 }
 function pick(slotId,exId,i){
- const sl=findSlot(slotId);if(exId===rotEx(sl))delete S.swaps[slotId];else S.swaps[slotId]=exId;putState();
+ const sl=findSlot(slotId),o=$('#once'),once=!!(o&&o.checked);
+ if(!once){if(exId===rotEx(sl))delete S.swaps[slotId];else S.swaps[slotId]=exId;putState()}
  if(S.cur){const idx=S.cur.items.findIndex(x=>x.slot===slotId);
   if(idx>-1&&(String(idx)===String(i)||!S.cur.items[idx].sets.some(s=>s.d))){S.cur.items[idx]=mkItem(sl,exId);persist()}}
  closeM();render();
 }
+/* своё упражнение: изменить или удалить */
+function openCustom(id){const x=S.custom[id];if(!x)return;const card=isC(id);
+ modal(`<h3>Своё упражнение</h3><form id="ceditf" data-ex="${esc(id)}"><label class="small mute" for="ename">Название</label><input id="ename" class="ein" maxlength="60" value="${esc(x.n)}">${card?'':`<label class="small mute" for="egroup">Группа мышц</label>${gSel('egroup',cGroup(id))}`}
+ <div class="endrow" style="margin-top:14px"><button class="btn">Сохранить</button><button type="button" class="ghost" data-act="cdel" data-ex="${esc(id)}">Удалить</button></div></form>`)}
+function delCustom(id){S.custom[id].del=1;Object.keys(S.swaps).forEach(k=>{if(S.swaps[k]===id)delete S.swaps[k]});
+ if(S.cur){S.cur.items=S.cur.items.filter(it=>!(it.ex===id&&it.slot==='x-'+id&&!it.sets.some(s=>s.d))).map(it=>{if(it.ex!==id||it.sets.some(s=>s.d))return it;const sl=findSlot(it.slot);return mkItem(sl,slotEx(sl))});persist()}
+ putState();closeM();render()}
+/* добавить упражнение только в сегодняшнюю тренировку */
+let XG='bi';
+function openAdd(g){if(g)XG=g;const have=S.cur.items.map(x=>x.ex);
+ const lib=[...new Set(allSlots().filter(s=>s.k!=='c'&&s.g===XG).flatMap(s=>[s.ex,...(s.alts||[]),...(s.rot||[])]))];
+ const ids=[...lib,...customIds(false).filter(k=>cGroup(k)===XG)].filter(k=>!have.includes(k));
+ modal(`<h3>Добавить на сегодня</h3><p class="small mute">Упражнение появится в конце этой тренировки. Программа не изменится.</p>
+ <label class="small mute" for="xgroup">Группа мышц</label>${gSel('xgroup',XG)}
+ <div class="opts" style="margin-top:12px">${ids.map(id=>optRow(id,'','data-act="xpick"',S.custom[id]?'своё':'')).join('')||'<p class="small mute">Готовых упражнений на эту группу нет. Впиши своё ниже.</p>'}</div>
+ <form id="xaddf"><label class="small mute" for="xname">Или впиши своё:</label><div class="cin"><input id="xname" maxlength="60" placeholder="Например: сгибания гантелей поочерёдно"><button class="btn">Добавить</button></div></form>`)}
+function addExtra(id){const sl=findSlot('x-'+id),it=mkItem(sl,id),c=S.cur.items;let k=c.length;const l=c[k-1]&&findSlot(c[k-1].slot);if(l&&l.k==='c')k--;
+ c.splice(k,0,it);persist();closeM();render();const el=$('#ex-'+k);if(el)el.scrollIntoView({block:'center'})}
+function delExtra(i){const it=S.cur.items[i];if(!it)return;const go=()=>{S.cur.items.splice(i,1);persist();closeM();render()};
+ if(it.sets.some(s=>s.d))ask('Убрать упражнение? Отмеченные подходы не попадут в историю.','Убрать',go);else go()}
 
 /* ---------- программа ---------- */
 function renderProgram(){
@@ -699,6 +735,11 @@ document.addEventListener('click',e=>{
  else if(a==='delset'){const it=S.cur.items[+i];if(it.sets.length>1){it.sets.pop();persist();updItem(+i)}}
  else if(a==='swap')openSwap(b.dataset.slot,i);
  else if(a==='pick')pick(b.dataset.slot,b.dataset.ex,i);
+ else if(a==='cedit')openCustom(b.dataset.ex);
+ else if(a==='cdel'){const id=b.dataset.ex;ask('Удалить «'+S.custom[id].n+'»? В программу вернётся исходное упражнение. Прошлые тренировки останутся в истории.','Удалить',()=>delCustom(id))}
+ else if(a==='xadd')openAdd();
+ else if(a==='xpick')addExtra(b.dataset.ex);
+ else if(a==='xdel')delExtra(+i);
  else if(a==='finish')askFinish();
  else if(a==='clip'){const x=exInfo(b.dataset.ex);modal(`<h3>${esc(x.n)}</h3><img class="bigclip" src="${x.v}" alt="">${howHTML(b.dataset.ex)}`)}
  else if(a==='testsnd')testBeep();
@@ -719,12 +760,15 @@ document.addEventListener('input',e=>{const t=e.target;
  if(t.dataset.f&&S.cur){const s=S.cur.items[+t.dataset.i].sets[+t.dataset.j];s[t.dataset.f]=t.value;persist()}
  else if(t.id==='note'&&S.cur){S.cur.note=t.value;persist()}});
 document.addEventListener('change',e=>{if(e.target.id==='pex'){PX=e.target.value;drawP()}});
+document.addEventListener('change',e=>{if(e.target.id==='xgroup')openAdd(e.target.value)});
 document.addEventListener('submit',e=>{
  if(e.target.classList.contains('vidf')){e.preventDefault();const inp=e.target.querySelector('input'),u=inp.value.trim();
   if(!/^https:\/\/\S+$/.test(u)){inp.value='';inp.placeholder='Нужна ссылка, начинается с https://';return}
   S.vids[e.target.dataset.ex]=u;putState();render();return}
+ if(e.target.id==='ceditf'){e.preventDefault();const id=e.target.dataset.ex,v=$('#ename').value.trim();if(!v)return;S.custom[id].n=v;const g=$('#egroup');if(g)S.custom[id].g=g.value;putState();closeM();render();return}
+ if(e.target.id==='xaddf'){e.preventDefault();const v=$('#xname').value.trim();if(!v)return;const id='u'+Date.now();S.custom[id]={n:v,tip:'Своё упражнение. 10–15 повторов, 1–2 в запасе.',g:XG,slot:''};putState();addExtra(id);return}
  if(e.target.id!=='customf')return;e.preventDefault();const n=$('#cname').value.trim();if(!n)return;
- const id='u'+Date.now(),f=e.target;S.custom[id]={n,tip:'Своё упражнение. Держи тот же диапазон повторов, что и в программе.',slot:f.dataset.slot};pick(f.dataset.slot,id,f.dataset.i)});
+ const id='u'+Date.now(),f=e.target;S.custom[id]={n,tip:'Своё упражнение. Держи тот же диапазон повторов, что и в программе.',slot:f.dataset.slot,...($('#cgroup')?{g:$('#cgroup').value}:{})};pick(f.dataset.slot,id,f.dataset.i)});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){tick();if(S.cur)wake()}});
 window.addEventListener('hashchange',show);
 show();
