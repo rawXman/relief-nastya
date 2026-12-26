@@ -552,7 +552,7 @@ function lastTick(c){let t=0;c.items.forEach(it=>it.sets.forEach(s=>{if(s.d&&s.t
 function askStale(){const c=S.cur;if(!c||Date.now()-c.start<3*3600e3||!lastTick(c))return;const t=new Date(lastTick(c));ask('Тренировка открыта больше 3 часов. Завершить её временем последнего подхода ('+t.toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'})+')?','Завершить',()=>{closeM();finish(true)})}
 function finish(atLast){
  const c=S.cur;c.items.forEach(it=>{const sl=findSlot(it.slot);if(sl&&sl.k==='c'){const s=it.sets[0];if(!s.d&&num(s.r)>0){s.d=true;s.t=s.t||Date.now()}}});
- const items=c.items.map(it=>({slot:it.slot,ex:it.ex,name:exInfo(it.ex).n,sets:it.sets.filter(s=>s.d).map(s=>{const o={w:num(s.w)||0,r:num(s.r)||0};['inc','spd','lvl','hr'].forEach(k=>{if(num(s[k])!==null)o[k]=num(s[k])});return o})})).filter(it=>it.sets.length);
+ const items=c.items.map(it=>({slot:it.slot,ex:it.ex,name:exInfo(it.ex).n,sets:it.sets.filter(s=>s.d).map(s=>{const o={w:num(s.w)||0,r:num(s.r)??num(s.ph)??(findSlot(it.slot)?.lo||0)};['inc','spd','lvl','hr'].forEach(k=>{if(num(s[k])!==null)o[k]=num(s[k])});return o})})).filter(it=>it.sets.length);
  if(!items.length){ask('Ни одного подхода не отмечено. Сбросить тренировку?','Сбросить',dropCur);return}
  const w={kind:'w',id:c.id,day:c.day,start:c.start,end:(atLast&&lastTick(c))?Math.max(lastTick(c),c.start+60e3):Date.now(),note:c.note||'',items};
  S.log.push(w);sortLog();S.next=nextOf(c.day);S.cur=null;stopRest();
@@ -662,9 +662,23 @@ function renderHistory(){
  <h2 style="margin:22px 0 4px">Тренировки</h2>
  ${S.log.slice().reverse().map(w=>{let n=0;w.items.forEach(it=>n+=it.sets.length);return`<details class="hw"><summary><span>${dfmt(w.start)} · <b>${esc(w.day)}</b></span><span class="mute small">${(m=>m>240?"":m+" мин · ")(Math.round((w.end-w.start)/60000))}${n} подх.</span></summary>
  <ul>${w.items.map(it=>`<li><b>${esc(it.name||exInfo(it.ex).n)}</b>: ${isC(it.ex)?esc(it.sets[0].r+' мин'+(it.sets[0].inc!=null?', '+fmt(it.sets[0].inc)+'%':'')+(it.sets[0].spd!=null?', '+fmt(it.sets[0].spd)+' км/ч':'')+(it.sets[0].lvl!=null?', ур. '+fmt(it.sets[0].lvl):'')+(it.sets[0].hr?', пульс '+it.sets[0].hr:'')):it.sets.map(s=>esc((s.w?fmt(s.w)+'×':'')+s.r)).join(', ')}</li>`).join('')}</ul>
- ${w.note?`<p class="small">${esc(w.note)}</p>`:''}<button class="ghost" style="margin-bottom:12px" data-act="delw" data-id="${esc(w.id)}">Удалить запись</button></details>`}).join('')}`;
+ ${w.note?`<p class="small">${esc(w.note)}</p>`:''}<div class="row" style="margin-bottom:12px"><button class="ghost" data-act="editw" data-id="${esc(w.id)}">✎ Исправить</button><button class="ghost" data-act="delw" data-id="${esc(w.id)}">Удалить запись</button></div></details>`}).join('')}`;
  pro.disconnect();pro.observe($('#psvg'));drawP();
 }
+/* ---------- правка завершённой тренировки ---------- */
+let EW=null;
+function editRead(){document.querySelectorAll('#mbody [data-e]').forEach(x=>{const[i,j,k]=x.dataset.e.split('_');EW.items[+i].sets[+j][k]=x.value});const n=$('#ewn');if(n)EW.note=n.value}
+function editHTML(){
+ modal(`<h3 style="margin-right:40px">Исправить: ${dfmt(EW.start)} · ${esc(EW.day)}</h3><p class="small mute">Поменяй числа и нажми «Сохранить». Чтобы убрать подход, сотри повторы.</p>
+ ${EW.items.map((it,i)=>{const c=isC(it.ex),sec=exInfo(it.ex).u==='s',inp=(j,k,l)=>`<input inputmode="decimal" autocomplete="off" data-e="${i}_${j}_${k}" value="${esc(it.sets[j][k]??'')}" aria-label="${l}, ${c?'':'подход '+(j+1)}">`;
+  return`<p style="margin:16px 0 4px"><b>${esc(it.name||exInfo(it.ex).n)}</b></p><div class="sh small mute"><span></span><span>${c?'минуты':'кг'}</span><span>${c?'пульс':sec?'секунды':'повторы'}</span><span></span></div>${it.sets.map((s,j)=>`<div class="set"><span class="num">${c?'':j+1}</span>${c?inp(j,'r','Минуты')+inp(j,'hr','Пульс'):inp(j,'w','Вес')+inp(j,'r',sec?'Секунды':'Повторы')}<span></span></div>`).join('')}${c?'':`<button class="ghost" data-act="ewadd" data-i="${i}">+ подход</button>`}`}).join('')}
+ <label class="small mute" for="ewn" style="display:block;margin-top:16px">Заметка</label><textarea id="ewn" class="note">${esc(EW.note||'')}</textarea>
+ <div class="endrow"><button class="btn" data-act="ewsave">Сохранить</button><button class="ghost" data-act="close">Отмена</button></div>`)}
+function editOpen(id){const w=S.log.find(x=>x.id===id);if(!w)return;EW=JSON.parse(JSON.stringify(w));EW.items.forEach(it=>it.sets.forEach(s=>{if(!s.w)s.w=''}));editHTML()}
+function editSave(){editRead();
+ const items=EW.items.map(it=>{const c=isC(it.ex);return Object.assign({},it,{sets:it.sets.filter(s=>num(s.r)!==null).map(s=>{const o=Object.assign({},s,{w:num(s.w)||0,r:num(s.r)});if(c){if(num(s.hr)!==null)o.hr=num(s.hr);else delete o.hr}return o})})}).filter(it=>it.sets.length);
+ if(!items.length)return;const w=Object.assign({},EW,{items});const k=S.log.findIndex(x=>x.id===w.id);if(k<0)return;
+ S.log[k]=w;EW=null;saveLocal();put(w.id,w);closeM();render();const b=document.querySelector(`[data-act=editw][data-id="${w.id}"]`);if(b)b.closest('details').open=true}
 function drawP(){
  const s=$('#psvg');if(!s||!s.clientWidth)return;const W=s.clientWidth,H=s.clientHeight;
  const pts=S.log.map(w=>{const it=w.items.find(x=>x.ex===PX);if(!it)return null;const b=it.sets.reduce((a,z)=>score(z)>score(a)?z:a,it.sets[0]);return{t:w.start,v:score(b),b}}).filter(Boolean);
@@ -738,6 +752,9 @@ document.addEventListener('click',e=>{
  else if(a==='askok'||a==='fin2'){const f=askFn;if(f)f()}
  else if(a==='tminus')addRest(-1);else if(a==='tplus')addRest(1);else if(a==='tskip')stopRest();
  else if(a==='ctimer'){const it=S.cur.items[+i],sl=findSlot(it.slot),m=num(it.sets[0].r)||num(it.sets[0].ph)||sl.hi;ensureAudio();wake();startRest(Math.round(m*60),'c',/0$/.test(sl.id)?'Разминка':'Заминка')}
+ else if(a==='editw')editOpen(b.dataset.id);
+ else if(a==='ewadd'){editRead();const it=EW.items[+i],l=it.sets[it.sets.length-1];it.sets.push({w:l.w,r:l.r});editHTML()}
+ else if(a==='ewsave')editSave();
  else if(a==='delw')ask('Удалить эту тренировку из истории?','Удалить',()=>{const id=b.dataset.id;S.log=S.log.filter(w=>w.id!==id);if(!S.del.includes(id))S.del.push(id);put(id,'__del');putState();closeM();render()});
  else if(a==='big'){S.big=!S.big;document.body.classList.toggle('big',S.big);try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){}renderData()}
  else if(a==='sound'){S.sound=!S.sound;putState();renderData()}
