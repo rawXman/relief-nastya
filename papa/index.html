@@ -242,9 +242,10 @@ textarea.io{width:100%;min-height:90px;border:1px solid var(--line);border-radiu
 /* ---------- упражнения: n — название, tip — как делать, q — поиск видео, u:'s' — секунды, bw — свой вес ---------- */
 const EX={
 chairStand:{n:'Вставания со стула',tip:'Сядь на край стула, стопы на ширине плеч. Наклонись чуть вперёд и встань, выдох при подъёме. Садись медленно. Сначала можно помогать руками.',q:'вставание со стула упражнение для пожилых',bw:1},
-wallPush:{n:'Отжимания от стены',tip:'Ладони на стене на уровне плеч, шаг назад. Тело прямое, сгибай руки до лёгкого касания грудью, выдох при отталкивании.',q:'отжимания от стены для пожилых',bw:1},
+wallPush:{n:'Отжимания от стены',tip:'Ладони на стене на уровне плеч, шаг назад. Тело прямое, сгибай руки до лёгкого касания грудью, выдох при отталкивании.',q:'отжимания от стены для пожилых',bw:1,nw:1},
+chairPush:{n:'Отжимания от кресла',tip:'Кресло вплотную к стене, чтобы не уехало. Ладони на краю сиденья или на подлокотниках, ноги назад, тело прямое. Вниз медленно, вверх с выдохом, дыхание не задерживай. Тяжело или закружилась голова: вернись к стене.',q:'отжимания от кресла с возвышения',bw:1,nw:1},
 calfChair:{n:'Подъёмы на носки у стула',tip:'Держись за спинку стула. Плавно поднимись на носки, задержись на секунду, медленно опустись.',q:'подъем на носки держась за стул',bw:1},
-balance:{n:'Стойка на одной ноге у стула',tip:'Держись за спинку стула одной рукой. Подними одну ногу на 5–10 см, стой ровно. Время на каждую ногу. Со временем держись одним пальцем.',q:'упражнение на равновесие стойка на одной ноге у стула',u:'s',bw:1},
+balance:{n:'Стойка на одной ноге у стула',tip:'Держись за спинку стула одной рукой. Подними одну ногу на 5–10 см, стой ровно. Время на каждую ногу. Без гантели: рука всегда у стула.',q:'упражнение на равновесие стойка на одной ноге у стула',u:'s',bw:1,nw:1},
 bottleRow:{n:'Тяга бутылки в наклоне с опорой',tip:'Одна рука и колено на диване или стуле, спина ровная, голова на уровне спины. Тяни бутылку к поясу локтем назад. Повторы на каждую руку.',q:'тяга гантели одной рукой с опорой для начинающих'},
 bottleLat:{n:'Подъём бутылок в стороны',tip:'Стоя или сидя, руки чуть согнуты. Поднимай в стороны до уровня плеч, не выше, вниз медленно.',q:'подъем гантелей в стороны для начинающих'},
 bottleCurl:{n:'Сгибание рук с бутылками',tip:'Сидя на стуле, локти прижаты к бокам. Сгибай руки к плечам, вниз медленно.',q:'сгибание рук с гантелями сидя для пожилых'},
@@ -360,7 +361,7 @@ const AREAS={calf:'Икры и ахилл',knee:'Колени',back:'Поясн�
 const LOADS={legPress:['calf','knee'],goblet:['knee','calf'],smithSquat:['knee','calf'],lunge:['knee','calf'],bulgarian:['knee','calf'],stepUp:['knee','calf'],hack:['knee','calf'],rdlDb:['calf','back'],rdlBb:['calf','back'],hyper:['back'],hipThrust:['back'],legCurl:['knee'],walkIncline:['calf','knee'],stair:['calf','knee'],
  cableRow:['back'],dbRow:['back'],tbarRow:['back'],incDb:['shoulder'],incBb:['shoulder'],incSmith:['shoulder'],dbPress:['shoulder'],machPress:['shoulder'],smithPress:['shoulder'],arnold:['shoulder'],dips:['shoulder','elbow'],pullup:['shoulder','elbow'],
  hangKnee:['shoulder'],ohTri:['elbow'],frenchDb:['elbow'],pushdown:['elbow'],bbCurl:['elbow'],incCurl:['elbow'],
- chairStand:['knee'],wallSit:['knee'],balance:['calf','knee'],calfChair:['calf'],wallPush:['shoulder','elbow'],bottleRow:['back'],bottleLat:['shoulder'],bottleCurl:['elbow'],walkHome:['calf']};
+ chairStand:['knee'],wallSit:['knee'],balance:['calf','knee'],calfChair:['calf'],wallPush:['shoulder','elbow'],chairPush:['shoulder','elbow'],bottleRow:['back'],bottleLat:['shoulder'],bottleCurl:['elbow'],walkHome:['calf']};
 const INJTIP={calf:'Держи пятку на опоре, без пружинящих рывков и без глубины, где пятка отрывается. Режущая боль: сразу стоп, дальше без этого упражнения.',knee:'Колено идёт по линии носка, без рывка внизу. Боль в суставе: уменьши глубину или вес.',back:'Спина ровная, без рывков, вес ближе к телу. Боль в пояснице: стоп.',shoulder:'Без боли в суставе. Уменьши амплитуду или вес, если плечо щёлкает или ноет.',elbow:'Без рывков в конце амплитуды. Ноет локоть: легче вес, больше повторов.'};
 const INJEX={legPress:'Стопы выше на платформе, дави пятками, наверху не вставай на носки.',rdlDb:'Голени вертикально, колени не уезжают вперёд, вес на пятках.',rdlBb:'Голени вертикально, вес на пятках.',walkIncline:'Наклон 0–1% и спокойная скорость или велосипед вместо дорожки.',calfChair:'Медленно и невысоко, без рывков, держись за стул.',balance:'Держись за стул. Больно стоять: пропусти.',walkHome:'Короткими шагами. Начала болеть: остановись.'};
 function injFor(id){return(LOADS[id]||[]).filter(k=>S.inj.areas[k]!==undefined)}
@@ -376,7 +377,7 @@ const DAYS=[
 {id:'A',name:'Ноги, грудь, спина',note:'Стул, стена, бутылка с водой. 15–20 минут.',slots:[
 {id:'a0',g:'cardio',k:'c',ex:'walkHome',alts:[],sets:1,lo:3,hi:5,rest:0,z:'3–5 минут спокойной ходьбы по квартире или на месте, круги плечами.'},
 {id:'a1',g:'legs',ex:'chairStand',alts:['wallSit','marchSeat'],sets:2,lo:8,hi:12,rest:90},
-{id:'a2',g:'chest',ex:'wallPush',alts:[],sets:2,lo:8,hi:12,rest:90},
+{id:'a2',g:'chest',ex:'chairPush',alts:['wallPush'],sets:2,lo:8,hi:12,rest:90},
 {id:'a3',g:'back',ex:'bottleRow',alts:[],sets:2,lo:10,hi:12,rest:90},
 {id:'a4',g:'legs',ex:'calfChair',alts:['marchSeat'],sets:2,lo:10,hi:15,rest:60},
 {id:'a5',g:'bal',ex:'balance',alts:[],sets:2,lo:10,hi:30,rest:60},
@@ -385,7 +386,7 @@ const DAYS=[
 {id:'b0',g:'cardio',k:'c',ex:'walkHome',alts:[],sets:1,lo:3,hi:5,rest:0,z:'3–5 минут спокойной ходьбы по квартире или на месте, круги плечами.'},
 {id:'b1',g:'legs',ex:'chairStand',alts:['wallSit','marchSeat'],sets:2,lo:8,hi:12,rest:90},
 {id:'b2',g:'delt',ex:'bottleLat',alts:[],sets:2,lo:8,hi:12,rest:90},
-{id:'b3',g:'chest',ex:'wallPush',alts:[],sets:2,lo:8,hi:12,rest:90},
+{id:'b3',g:'chest',ex:'chairPush',alts:['wallPush'],sets:2,lo:8,hi:12,rest:90},
 {id:'b4',g:'bi',ex:'bottleCurl',alts:[],sets:2,lo:10,hi:12,rest:60},
 {id:'b5',g:'bal',ex:'balance',alts:[],sets:2,lo:10,hi:30,rest:60},
 {id:'b9',g:'cardio',k:'c',ex:'walkHome',alts:[],sets:1,lo:10,hi:15,rest:0,z:'Спокойная ходьба, в конце потянуться. Можно на улице.'}]}
@@ -482,10 +483,10 @@ function dropStale(){const c=S.cur;if(c&&Date.now()-c.start>3600e3&&!c.items.som
 function lastFor(exId,before){for(let i=S.log.length-1;i>=0;i--){const w=S.log[i];if(before&&w.start>=before)continue;const it=w.items.find(x=>x.ex===exId);if(it&&it.sets&&it.sets.length)return{date:w.start,sets:it.sets}}return null}
 function advice(sl,exId){
  const last=lastFor(exId),info=exInfo(exId),sec=info.u==='s';
- if(!last)return{t:`Первый раз: подбери вес так, чтобы в каждом подходе вышло ${sl.lo}–${sl.hi}${sec?' с':''} и оставалось 1–2 повтора в запасе.`};
+ if(!last)return{t:`Первый раз: ${sl.lo}–${sl.hi}${sec?' с':''} в подходе, легко, 2–3 повтора оставь в запасе.`};
  const top=last.sets.length>=sl.sets&&last.sets.every(s=>s.r>=sl.hi);
  const txt=last.sets.map(s=>(s.w?fmt(s.w)+'×':'')+s.r).join(' · ');
- const tip=top?(sec?'Пора усложнить: блин на спину или +10 с.':info.bw?'Пора усложнить: +2,5 кг на пояс или меньше помощи гравитрона.':'Пора добавить вес: +2,5 кг или следующая гантель.'):'Тот же вес, постарайся добавить по повтору.';
+ const tip=top?'Отлично, держи так же. Больше повторов и веса не надо.':'Делай столько, сколько легко, 2–3 повтора оставь в запасе.';
  return{t:`Прошлый раз, ${dfmt(last.date)}: ${txt}`,tip,up:top};
 }
 function cardioAdvice(exId){if(exId==='walkHome')return'';const x=exInfo(exId),last=lastFor(exId);if(!last)return'';const s=last.sets[0],f=x.cf||[];
@@ -526,9 +527,9 @@ function itemHTML(it,i,d){
  <div class="ehead">${info.v?`<button class="clip" data-act="clip" data-ex="${esc(it.ex)}" aria-label="Демо крупно"><video src="${info.v}" muted loop playsinline autoplay preload="metadata"></video></button>`:''}<div><h3>${esc(info.n)}</h3><p class="meta">${sl.sets} × ${sl.lo}–${sl.hi}${sec?' с':''} · отдых ${mmss(sl.rest)} · ${GROUPS[info.g||sl.g]}${sl.rot&&S.vary&&!S.swaps[sl.id]?' · смена недели':''}</p></div></div>
  <div class="tools">${vbtn(it.ex)}<a class="ghost lk" href="${esc(iurl(it.ex))}" target="_blank" rel="noopener">Картинки</a>${sl.x?`<button class="ghost" data-act="xdel" data-i="${i}">✕ Убрать</button>`:`<button class="ghost" data-act="swap" data-slot="${sl.id}" data-i="${i}">⇄ Замена</button>`}</div>
  ${painHTML(it)}${injHTML(it.ex)}<p class="adv${adv.up?' up':''}">${esc(adv.t)}${adv.tip?`<br><b>${esc(adv.tip)}</b>`:''}</p>
- <div class="sh small mute"><span></span><span>${info.bw?'доп. кг':'кг'}</span><span>${sec?'секунды':'повторы'}</span><span></span></div>
+ <div class="sh small mute"><span></span><span${info.nw?' style="visibility:hidden"':''}>гантель, кг</span><span>${sec?'секунды':'повторы'}</span><span></span></div>
  ${it.sets.map((s,j)=>`<div class="set${s.d?' ok':''}"><span class="num">${j+1}</span>
-  <input inputmode="decimal" autocomplete="off" data-i="${i}" data-j="${j}" data-f="w" value="${esc(s.w)}" placeholder="" aria-label="Вес, подход ${j+1}">
+  <input inputmode="decimal" autocomplete="off" data-i="${i}" data-j="${j}" data-f="w"${info.nw?' style="visibility:hidden" tabindex="-1"':''} value="${info.nw?'':esc(s.w)}" placeholder="0" aria-label="Вес, подход ${j+1}">
   <input inputmode="numeric" autocomplete="off" data-i="${i}" data-j="${j}" data-f="r" value="${esc(s.r)}" placeholder="${esc(s.ph||sl.lo)}" aria-label="${sec?'Секунды':'Повторы'}, подход ${j+1}">
   <button class="chk" data-act="done" data-i="${i}" data-j="${j}" aria-label="Подход ${j+1} выполнен" aria-pressed="${s.d}">✓</button></div>${sec&&!s.d?`<button class="ghost" data-act="hold" data-i="${i}" data-j="${j}" style="margin:2px 0 8px 38px">⏱ Старт ${esc(s.r||s.ph||sl.lo)} с</button>`:''}`).join('')}
  <div class="exf"><button class="ghost" data-act="addset" data-i="${i}">+ подход</button><button class="ghost" data-act="delset" data-i="${i}">− подход</button>
@@ -707,8 +708,8 @@ function editSave(){editRead();
 const PAIN={calf:'legPress goblet smithSquat lunge hack rdlDb rdlBb bulgarian stepUp legCurl hyper walkIncline stair elliptical rower calfChair balance walkHome',
  knee:'legPress goblet smithSquat lunge hack bulgarian stepUp legCurl walkIncline stair rower chairStand wallSit balance',
  back:'rdlDb rdlBb hyper cableRow dbRow tbarRow goblet smithSquat hack legPress hipThrust gluteBridgeM gluteBridge1 kickback legRaise hangKnee toesBar captain abStraps reverseCrunch cableCrunch wCrunch crunchMach wheel revDb dbPullover rower bottleRow',
- shoulder:'incDb incBb incSmith incMach incNeutral pushDecl lowHighFly incFly pecLow latDb latCable latMach latSeated latLean yRaise dbPress machPress smithPress arnold dips pullup gravitron pdWide pdDual toesBar hangKnee abStraps wheel straightArm dbPullover ohTri facePull revCable revDb revPec wallPush bottleLat',
- elbow:'ohTri frenchDb pushdown dips bbCurl incCurl cableCurl hammer wristCurl revWristCurl pullup gravitron pushDecl wheel wallPush bottleCurl'};
+ shoulder:'incDb incBb incSmith incMach incNeutral pushDecl lowHighFly incFly pecLow latDb latCable latMach latSeated latLean yRaise dbPress machPress smithPress arnold dips pullup gravitron pdWide pdDual toesBar hangKnee abStraps wheel straightArm dbPullover ohTri facePull revCable revDb revPec wallPush chairPush bottleLat',
+ elbow:'ohTri frenchDb pushdown dips bbCurl incCurl cableCurl hammer wristCurl revWristCurl pullup gravitron pushDecl wheel wallPush chairPush bottleCurl'};
 Object.keys(PAIN).forEach(k=>PAIN[k]=PAIN[k].split(' '));
 const hurts=(ex,ar)=>ar.some(k=>PAIN[k].includes(ex)),painNames=ar=>ar.map(k=>AREAS[k].toLowerCase()).join(', ');
 function setPain(ar){const c=S.cur;if(!c)return;c.pain=ar;
