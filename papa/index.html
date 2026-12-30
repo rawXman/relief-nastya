@@ -562,9 +562,10 @@ function toggleSet(i,j){const it=S.cur.items[i],s=it.sets[j],sl=findSlot(it.slot
  if(c){if(T.c)stopRest()}else if(!lastOfAll)startRest(sl.rest);
  if(it.sets.every(z=>z.d)&&S.cur.items[i+1]){setTimeout(()=>$('#ex-'+(i+1))?.scrollIntoView({behavior:'smooth',block:'start'}),250)}
 }
+const missMin=it=>{for(let i=S.log.length-1;i>=0;i--){const x=S.log[i].items.find(y=>y.slot===it.slot&&y.ex===it.ex);if(x&&x.sets[0]&&x.sets[0].r>0)return x.sets[0].r}const sl=findSlot(it.slot);return sl?sl.lo:10};
 function askFinish(){const c=S.cur,miss=[];c.items.forEach((it,i)=>{const sl=findSlot(it.slot);if(sl&&sl.k==='c'&&!it.skip&&!it.sets[0].d)miss.push(i)});
  const open=c.items.reduce((a,it)=>a+(it.skip||findSlot(it.slot)?.k==='c'?0:it.sets.filter(s=>!s.d).length),0);
- modal(`<h3>Сохранить тренировку?</h3>${miss.map(i=>{const it=c.items[i],s=it.sets[0];return`<p class="small">Не отмечено: <b>${esc(exInfo(it.ex).n)}</b>. Если делал, впиши минуты, и оно сохранится.</p><div class="cin"><input id="fm-${i}" inputmode="numeric" placeholder="минуты" value="${esc(s.r||'')}"><span></span></div>`}).join('')}
+ modal(`<h3>Сохранить тренировку?</h3>${miss.map(i=>{const it=c.items[i],s=it.sets[0];return`<p class="small">Не отмечено: <b>${esc(exInfo(it.ex).n)}</b>. Если делал, впиши минуты, и оно сохранится.</p><div class="cin"><input id="fm-${i}" inputmode="numeric" placeholder="минуты" value="${esc(s.r||'')}"><button class="ghost" data-act="fmfill" data-i="${i}" data-v="${missMin(it)}">Было ${missMin(it)} мин</button></div>`}).join('')}
  ${open?`<p class="small mute">Неотмеченных подходов: ${open}. Они не сохранятся.</p>`:''}<div class="endrow"><button class="btn" data-act="fin2">Сохранить</button><button class="ghost" data-act="close">Отмена</button></div>`);
  askFn=()=>{miss.forEach(i=>{const v=num($('#fm-'+i)?.value);if(v>0){c.items[i].sets[0].r=String(v);c.items[i].sets[0].d=true}});closeM();finish()}}
 function lastTick(c){let t=0;c.items.forEach(it=>it.sets.forEach(s=>{if(s.d&&s.t>t)t=s.t}));return t}
@@ -687,10 +688,14 @@ function renderHistory(){
 /* ---------- правка завершённой тренировки ---------- */
 let EW=null;
 function editRead(){document.querySelectorAll('#mbody [data-e]').forEach(x=>{const[i,j,k]=x.dataset.e.split('_');EW.items[+i].sets[+j][k]=x.value});const n=$('#ewn');if(n)EW.note=n.value}
+const ewMiss=()=>{if(EW.prog&&EW.prog!==S.prog)return[];const d=DAYS.find(x=>x.id===EW.day);return d?d.slots.filter(sl=>!EW.items.some(it=>it.slot===sl.id)):[]};
+function editAdd(id){editRead();const d=DAYS.find(x=>x.id===EW.day),sl=d&&d.slots.find(x=>x.id===id);if(!sl||EW.items.some(it=>it.slot===id))return;const ex=slotEx(sl),it={slot:id,ex,name:exInfo(ex).n,sets:[{w:'',r:sl.k==='c'?String(missMin({slot:id,ex})):''}]};
+ const o=s=>{const k=d.slots.findIndex(x=>x.id===s);return k<0?99:k};let k=EW.items.findIndex(x=>o(x.slot)>o(id));if(k<0)k=EW.items.length;EW.items.splice(k,0,it);editHTML();const n=document.querySelector(`#mbody [data-e="${k}_0_r"]`);if(n)n.scrollIntoView({block:'center'})}
 function editHTML(){
  modal(`<h3 style="margin-right:40px">Исправить: ${dfmt(EW.start)} · ${esc(EW.day)}</h3><p class="small mute">Поменяй числа и нажми «Сохранить». Чтобы убрать подход, сотри повторы.</p>
  ${EW.items.map((it,i)=>{const c=isC(it.ex),sec=exInfo(it.ex).u==='s',inp=(j,k,l)=>`<input inputmode="decimal" autocomplete="off" data-e="${i}_${j}_${k}" value="${esc(it.sets[j][k]??'')}" aria-label="${l}, ${c?'':'подход '+(j+1)}">`;
   return`<p style="margin:16px 0 4px"><b>${esc(it.name||exInfo(it.ex).n)}</b></p><div class="sh small mute"><span></span><span>${c?'минуты':'кг'}</span><span>${c?'пульс':sec?'секунды':'повторы'}</span><span></span></div>${it.sets.map((s,j)=>`<div class="set"><span class="num">${c?'':j+1}</span>${c?inp(j,'r','Минуты')+inp(j,'hr','Пульс'):inp(j,'w','Вес')+inp(j,'r',sec?'Секунды':'Повторы')}<span></span></div>`).join('')}${c?'':`<button class="ghost" data-act="ewadd" data-i="${i}">+ подход</button>`}`}).join('')}
+ ${ewMiss().length?`<p class="small mute" style="margin:18px 0 6px">Не записано в тот день. Нажми, чтобы добавить:</p><div class="row">${ewMiss().map(sl=>`<button class="ghost" data-act="ewitem" data-k="${sl.id}">+ ${esc(exInfo(slotEx(sl)).n)}${sl.k==='c'?(/0$/.test(sl.id)?' (разминка)':' (в конце)'):''}</button>`).join('')}</div>`:''}
  <label class="small mute" for="ewn" style="display:block;margin-top:16px">Заметка</label><textarea id="ewn" class="note">${esc(EW.note||'')}</textarea>
  <div class="endrow"><button class="btn" data-act="ewsave">Сохранить</button><button class="ghost" data-act="close">Отмена</button></div>`)}
 function editOpen(id){const w=S.log.find(x=>x.id===id);if(!w)return;EW=JSON.parse(JSON.stringify(w));EW.items.forEach(it=>it.sets.forEach(s=>{if(!s.w)s.w=''}));editHTML()}
@@ -810,6 +815,8 @@ document.addEventListener('click',e=>{
  else if(a==='fbsend')sendFb();
  else if(a==='editw')editOpen(b.dataset.id);
  else if(a==='ewadd'){editRead();const it=EW.items[+i],l=it.sets[it.sets.length-1];it.sets.push({w:l.w,r:l.r});editHTML()}
+ else if(a==='ewitem')editAdd(b.dataset.k);
+ else if(a==='fmfill'){const x=$('#fm-'+i);if(x)x.value=b.dataset.v}
  else if(a==='ewsave')editSave();
  else if(a==='delw')ask('Удалить эту тренировку из истории?','Удалить',()=>{const id=b.dataset.id;S.log=S.log.filter(w=>w.id!==id);if(!S.del.includes(id))S.del.push(id);put(id,'__del');putState();closeM();render()});
  else if(a==='big'){S.big=!S.big;document.body.classList.toggle('big',S.big);try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){}renderData()}
