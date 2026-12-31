@@ -82,7 +82,8 @@ button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer}
 .lk{display:inline-flex;align-items:center;justify-content:center;gap:7px;text-decoration:none;color:var(--ink)}
 .pi{width:10px;height:10px;fill:var(--acc);flex:none}
 .linkb{background:none;border:0;color:var(--acc);text-decoration:underline;padding:0;font-size:13px}
-.vidf .cin{margin-top:6px}.vidf input{min-width:0}
+.vidf .cin{margin-top:6px}
+.cnt{display:block;margin:8px 0}.cnt input{width:100%;height:46px;border:1px solid var(--line);border-radius:10px;background:var(--bg);padding:0 10px;font-size:16px;color:inherit}.vidf input{min-width:0}
 .sb{display:flex;gap:6px}.sb .lk{min-width:44px;padding:0}
 .tag{margin:0 0 3px;font-size:13px;font-weight:600;color:var(--acc)}
 .ehead{display:flex;gap:12px;align-items:center}
@@ -497,9 +498,10 @@ function advice(sl,exId){
 }
 function cardioAdvice(exId){const x=exInfo(exId),last=lastFor(exId);if(!last)return'';const s=last.sets[0],f=x.cf||[];
  const vals=f.map(k=>s[k]!=null&&s[k]!==''?CF[k][0].toLowerCase()+' '+fmt(s[k])+(CF[k][1]?' '+CF[k][1]:''):'').filter(Boolean).join(', ');
- let t=`Прошлый раз, ${dfmt(last.date)}: ${s.r} мин${vals?', '+vals:''}${s.hr?', пульс '+s.hr:''}.`;
+ let t=`Прошлый раз, ${dfmt(last.date)}: ${s.r} мин${vals?', '+vals:''}${s.hr?', пульс '+s.hr:''}${s.nt?' ('+s.nt+')':''}.`;
  if(s.hr){if(s.hr>135)t+=' Пульс был высоковат: оставь как есть или чуть убавь.';else if(s.hr<125)t+=f.includes('inc')?' Пульс низкий: можно +1% наклона.':f.length?' Пульс низкий: можно +1 уровень.':' Пульс низкий: можно чуть добавить сопротивление.';else t+=' Пульс в зоне: повтори те же настройки.'}
  else t+=' Запиши средний пульс с часов, тогда будет подсказка.';return t}
+const lastNt=ex=>{const l=lastFor(ex);return l&&l.sets[0]&&l.sets[0].nt||''};
 function mkItem(sl,exId){const last=lastFor(exId),sets=[];
  if(sl.k==='c'){const p=last&&last.sets[0],x=exInfo(exId),o={w:'',r:'',ph:p?String(p.r):'',d:false,hr:''};(x.cf||[]).forEach(k=>{const v=p&&p[k]!=null&&p[k]!==''?p[k]:(x.d0&&x.d0[k]);o[k]=v!=null?fmt(v):''});return{slot:sl.id,ex:exId,sets:[o]}}
  for(let i=0;i<sl.sets;i++){const p=last&&last.sets[Math.min(i,last.sets.length-1)];sets.push({w:p&&p.w?fmt(p.w):'',r:'',ph:p?String(p.r):'',d:false})}
@@ -533,6 +535,7 @@ function itemHTML(it,i,d){
   <div class="tools">${vbtn(it.ex)}<button class="ghost" data-act="swap" data-slot="${sl.id}" data-i="${i}">⇄ Тренажёр</button></div>
   ${painHTML(it)}${injHTML(it.ex)}<p class="adv">${esc(sl.z)}<br><b>${esc(info.tip)}</b>${cardioAdvice(it.ex)?`<br>${esc(cardioAdvice(it.ex))}`:''}</p>
   <div class="cf">${['r',...(info.cf||[]),'hr'].map(k=>`<label><span class="small mute">${k==='r'?'Минуты':CF[k][0]}${k!=='r'&&CF[k][1]?', '+CF[k][1]:''}</span><input inputmode="decimal" autocomplete="off" data-i="${i}" data-j="0" data-f="${k}" value="${esc(s[k]??'')}" placeholder="${k==='r'?esc(s.ph||sl.hi):''}"></label>`).join('')}</div>
+  <label class="cnt"><span class="small mute">Заметка к кардио</span><input autocomplete="off" maxlength="80" data-i="${i}" data-j="0" data-f="nt" value="${esc(s.nt??'')}" placeholder="${esc(lastNt(it.ex)||'например: уровень 24 из 32')}"></label>
   <div class="crow${s.d?' ok':''}"><button class="ghost" data-act="ctimer" data-i="${i}">Таймер ${esc(s.r||s.ph||sl.hi)} мин</button><button class="chk" data-act="done" data-i="${i}" data-j="0" aria-label="Кардио выполнено" aria-pressed="${!!s.d}">✓</button></div></article>`}
  return`<article class="ex${done?' done':''}" id="ex-${i}">
  <div class="ehead">${info.v?`<button class="clip" data-act="clip" data-ex="${esc(it.ex)}" aria-label="Демо крупно"><img src="${info.v}" alt="" decoding="async"></button>`:''}<div><h3>${esc(info.n)}</h3><p class="meta">${sl.sets} × ${sl.lo}–${sl.hi}${sec?' с':''} · отдых ${mmss(sl.rest)} · ${GROUPS[info.g||sl.g]}${sl.rot&&S.vary&&!S.swaps[sl.id]?' · смена недели':''}</p></div></div>
@@ -584,7 +587,7 @@ function lastTick(c){let t=0;c.items.forEach(it=>it.sets.forEach(s=>{if(s.d&&s.t
 function askStale(){const c=S.cur;if(!c||Date.now()-c.start<3*3600e3||!lastTick(c))return;const t=new Date(lastTick(c));ask('Тренировка открыта больше 3 часов. Завершить её временем последнего подхода ('+t.toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'})+')?','Завершить',()=>{closeM();finish(true)})}
 function finish(atLast){
  const c=S.cur;c.items.forEach(it=>{const sl=findSlot(it.slot);if(sl&&sl.k==='c'){const s=it.sets[0];if(!s.d&&num(s.r)>0){s.d=true;s.t=s.t||Date.now()}}});
- const items=c.items.map(it=>({slot:it.slot,ex:it.ex,name:exInfo(it.ex).n,sets:it.sets.filter(s=>s.d).map(s=>{const o={w:num(s.w)||0,r:num(s.r)??num(s.ph)??(findSlot(it.slot)?.lo||0)};['inc','spd','lvl','hr'].forEach(k=>{if(num(s[k])!==null)o[k]=num(s[k])});return o}).filter(s=>s.r>0)})).filter(it=>it.sets.length);
+ const items=c.items.map(it=>({slot:it.slot,ex:it.ex,name:exInfo(it.ex).n,sets:it.sets.filter(s=>s.d).map(s=>{const o={w:num(s.w)||0,r:num(s.r)??num(s.ph)??(findSlot(it.slot)?.lo||0)};['inc','spd','lvl','hr'].forEach(k=>{if(num(s[k])!==null)o[k]=num(s[k])});if(s.nt&&String(s.nt).trim())o.nt=String(s.nt).trim().slice(0,80);return o}).filter(s=>s.r>0)})).filter(it=>it.sets.length);
  if(!items.length){ask('Ни одного подхода не отмечено. Сбросить тренировку?','Сбросить',dropCur);return}
  const w={kind:'w',id:c.id,day:c.day,start:c.start,end:(atLast&&lastTick(c))?Math.max(lastTick(c),c.start+60e3):Date.now(),note:c.note||'',items};if(c.pain&&c.pain.length)w.pain=c.pain;
  S.log.push(w);sortLog();S.next=nextOf(c.day);S.cur=null;stopRest();
@@ -693,7 +696,7 @@ function renderHistory(){
  <div class="fig"><svg id="psvg"></svg></div><p id="pcap" class="small mute" style="margin:6px 0 0"></p></section>
  <h2 style="margin:22px 0 4px">Тренировки</h2>
  ${S.log.slice().reverse().map(w=>{let n=0;w.items.forEach(it=>n+=it.sets.length);return`<details class="hw"><summary><span>${dfmt(w.start)} · <b>${esc(w.day)}</b></span><span class="mute small">${(m=>m>240?"":m+" мин · ")(Math.round((w.end-w.start)/60000))}${n} подх.</span></summary>
- <ul>${w.items.map(it=>`<li><b>${esc(it.name||exInfo(it.ex).n)}</b>: ${isC(it.ex)?esc(it.sets[0].r+' мин'+(it.sets[0].inc!=null?', '+fmt(it.sets[0].inc)+'%':'')+(it.sets[0].spd!=null?', '+fmt(it.sets[0].spd)+' км/ч':'')+(it.sets[0].lvl!=null?', ур. '+fmt(it.sets[0].lvl):'')+(it.sets[0].hr?', пульс '+it.sets[0].hr:'')):it.sets.map(s=>esc((s.w?fmt(s.w)+'×':'')+s.r)).join(', ')}</li>`).join('')}</ul>
+ <ul>${w.items.map(it=>`<li><b>${esc(it.name||exInfo(it.ex).n)}</b>: ${isC(it.ex)?esc(it.sets[0].r+' мин'+(it.sets[0].inc!=null?', '+fmt(it.sets[0].inc)+'%':'')+(it.sets[0].spd!=null?', '+fmt(it.sets[0].spd)+' км/ч':'')+(it.sets[0].lvl!=null?', ур. '+fmt(it.sets[0].lvl):'')+(it.sets[0].hr?', пульс '+it.sets[0].hr:'')+(it.sets[0].nt?' ('+it.sets[0].nt+')':'')):it.sets.map(s=>esc((s.w?fmt(s.w)+'×':'')+s.r)).join(', ')}</li>`).join('')}</ul>
  ${w.pain&&w.pain.length?`<p class="small">Болело: ${esc(painNames(w.pain))}</p>`:''}${w.note?`<p class="small">${esc(w.note)}</p>`:''}<div class="row" style="margin-bottom:12px"><button class="ghost" data-act="editw" data-id="${esc(w.id)}">✎ Исправить</button><button class="ghost" data-act="delw" data-id="${esc(w.id)}">Удалить запись</button></div></details>`}).join('')}`;
  pro.disconnect();pro.observe($('#psvg'));drawP();
 }
@@ -706,13 +709,13 @@ function editAdd(id){editRead();const d=DAYS.find(x=>x.id===EW.day),sl=d&&d.slot
 function editHTML(){
  modal(`<h3 style="margin-right:40px">Исправить: ${dfmt(EW.start)} · ${esc(EW.day)}</h3><p class="small mute">Поменяй числа и нажми «Сохранить». Чтобы убрать подход, сотри повторы.</p>
  ${EW.items.map((it,i)=>{const c=isC(it.ex),sec=exInfo(it.ex).u==='s',inp=(j,k,l)=>`<input inputmode="decimal" autocomplete="off" data-e="${i}_${j}_${k}" value="${esc(it.sets[j][k]??'')}" aria-label="${l}, ${c?'':'подход '+(j+1)}">`;
-  return`<p style="margin:16px 0 4px"><b>${esc(it.name||exInfo(it.ex).n)}</b></p><div class="sh small mute"><span></span><span>${c?'минуты':'кг'}</span><span>${c?'пульс':sec?'секунды':'повторы'}</span><span></span></div>${it.sets.map((s,j)=>`<div class="set"><span class="num">${c?'':j+1}</span>${c?inp(j,'r','Минуты')+inp(j,'hr','Пульс'):inp(j,'w','Вес')+inp(j,'r',sec?'Секунды':'Повторы')}<span></span></div>`).join('')}${c?'':`<button class="ghost" data-act="ewadd" data-i="${i}">+ подход</button>`}`}).join('')}
+  return`<p style="margin:16px 0 4px"><b>${esc(it.name||exInfo(it.ex).n)}</b></p><div class="sh small mute"><span></span><span>${c?'минуты':'кг'}</span><span>${c?'пульс':sec?'секунды':'повторы'}</span><span></span></div>${it.sets.map((s,j)=>`<div class="set"><span class="num">${c?'':j+1}</span>${c?inp(j,'r','Минуты')+inp(j,'hr','Пульс'):inp(j,'w','Вес')+inp(j,'r',sec?'Секунды':'Повторы')}<span></span></div>`).join('')}${c?`<label class="cnt"><span class="small mute">Заметка к кардио</span><input autocomplete="off" maxlength="80" data-e="${i}_0_nt" value="${esc(it.sets[0].nt??'')}"></label>`:`<button class="ghost" data-act="ewadd" data-i="${i}">+ подход</button>`}`}).join('')}
  ${ewMiss().length?`<p class="small mute" style="margin:18px 0 6px">Не записано в тот день. Нажми, чтобы добавить:</p><div class="row">${ewMiss().map(sl=>`<button class="ghost" data-act="ewitem" data-k="${sl.id}">+ ${esc(exInfo(slotEx(sl)).n)}${sl.k==='c'?(/0$/.test(sl.id)?' (разминка)':' (в конце)'):''}</button>`).join('')}</div>`:''}
  <label class="small mute" for="ewn" style="display:block;margin-top:16px">Заметка</label><textarea id="ewn" class="note">${esc(EW.note||'')}</textarea>
  <div class="endrow"><button class="btn" data-act="ewsave">Сохранить</button><button class="ghost" data-act="close">Отмена</button></div>`)}
 function editOpen(id){const w=S.log.find(x=>x.id===id);if(!w)return;EW=JSON.parse(JSON.stringify(w));EW.items.forEach(it=>it.sets.forEach(s=>{if(!s.w)s.w=''}));editHTML()}
 function editSave(){editRead();
- const items=EW.items.map(it=>{const c=isC(it.ex);return Object.assign({},it,{sets:it.sets.filter(s=>num(s.r)!==null).map(s=>{const o=Object.assign({},s,{w:num(s.w)||0,r:num(s.r)});if(c){if(num(s.hr)!==null)o.hr=num(s.hr);else delete o.hr}return o})})}).filter(it=>it.sets.length);
+ const items=EW.items.map(it=>{const c=isC(it.ex);return Object.assign({},it,{sets:it.sets.filter(s=>num(s.r)!==null).map(s=>{const o=Object.assign({},s,{w:num(s.w)||0,r:num(s.r)});if(c){if(num(s.hr)!==null)o.hr=num(s.hr);else delete o.hr;o.nt=String(s.nt||'').trim();if(!o.nt)delete o.nt}return o})})}).filter(it=>it.sets.length);
  if(!items.length)return;const w=Object.assign({},EW,{items,rev:Date.now()});const k=S.log.findIndex(x=>x.id===w.id);if(k<0)return;
  S.log[k]=w;EW=null;saveLocal();put(w.id,w);closeM();render();const b=document.querySelector(`[data-act=editw][data-id="${w.id}"]`);if(b)b.closest('details').open=true}
 /* ---------- «сегодня болит»: замена или пропуск только в этой тренировке ---------- */
@@ -740,7 +743,7 @@ function painHTML(it){const ar=(S.cur&&S.cur.pain)||[];if(it.was)return`<div cla
 function openFb(){const has=S.log.length;modal(`<h3>Отзыв</h3><p class="small mute">Что сломалось, что неудобно, чего не хватает. Можно коротко.</p><textarea id="fbt" class="note" style="min-height:110px" aria-label="Текст отзыва"></textarea>
  ${has?'<label class="once" style="margin-top:12px"><input type="checkbox" id="fbw" checked> <span>Приложить последнюю тренировку<br><span class="small mute">Упражнения, веса, повторы и заметка</span></span></label>':''}
  <div class="endrow"><button class="btn" data-act="fbsend">Отправить</button><button class="ghost" data-act="close">Отмена</button></div><div id="fbo"></div>`)}
-function wText(w){return`${dfmt(w.start)}, ${w.day}, ${Math.round((w.end-w.start)/60000)} мин${w.pain&&w.pain.length?', болело: '+painNames(w.pain):''}\n`+w.items.map(it=>`${it.name||exInfo(it.ex).n}: `+(isC(it.ex)?it.sets[0].r+' мин'+(it.sets[0].hr?', пульс '+it.sets[0].hr:''):it.sets.map(s=>(s.w?fmt(s.w)+'×':'')+s.r).join(', '))).join('\n')+(w.note?'\nЗаметка: '+w.note:'')}
+function wText(w){return`${dfmt(w.start)}, ${w.day}, ${Math.round((w.end-w.start)/60000)} мин${w.pain&&w.pain.length?', болело: '+painNames(w.pain):''}\n`+w.items.map(it=>`${it.name||exInfo(it.ex).n}: `+(isC(it.ex)?it.sets[0].r+' мин'+(it.sets[0].hr?', пульс '+it.sets[0].hr:'')+(it.sets[0].nt?' ('+it.sets[0].nt+')':''):it.sets.map(s=>(s.w?fmt(s.w)+'×':'')+s.r).join(', '))).join('\n')+(w.note?'\nЗаметка: '+w.note:'')}
 async function sendFb(){const t=$('#fbt').value.trim(),wi=$('#fbw')&&$('#fbw').checked,w=S.log[S.log.length-1];if(!t&&!wi){$('#fbt').focus();return}
  const txt='Отзыв · Рельеф · Настя\n'+(t||'(без текста)')+(wi&&w?'\n\n'+wText(w):'');
  if(navigator.share){try{await navigator.share({text:txt});closeM();return}catch(e){if(e&&e.name==='AbortError')return}}
